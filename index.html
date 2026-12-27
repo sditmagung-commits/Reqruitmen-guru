@@ -366,8 +366,8 @@
 
           <form id="formDaftar" onsubmit="return false;">
             <label for="namaDaftar">Nama lengkap</label>
-          <input type="text" id="namaDaftar" placeholder="Contoh: Siti Aminah" autocomplete="name">
-          <p class="muted" style="margin:6px 0 0">Tulis nama lengkap <b>tanpa gelar</b>, misalnya: Siti Aminah</p>
+          <input type="text" id="namaDaftar" placeholder="Contoh: Anggarsari" autocomplete="name">
+          <p class="muted" style="margin:6px 0 0">Tulis nama lengkap <b>tanpa gelar</b>, misalnya: Anggarsari</p>
           <label for="posisiDaftar">Pilih posisi Anda</label>
             <select id="posisiDaftar"><option value="">Memuat posisi...</option></select>
             <label for="nikDaftar">NIK (16 digit)</label>
@@ -464,7 +464,7 @@
             <button class="back-link" type="button">← Kembali ke menu</button>
             <h3>Absensi &amp; Nilai</h3>
             <div class="stats">
-              <div class="stat"><b id="stTotal">0</b><span>Posisi</span></div>
+              <div class="stat"><b id="stTotal">0</b><span>Peserta</span></div>
               <div class="stat"><b id="stHadir">0</b><span>Sudah hadir</span></div>
               <div class="stat"><b id="stLulus">0</b><span>Lulus</span></div>
               <div class="stat"><b id="stTidak">0</b><span>Tidak lulus</span></div>
@@ -538,9 +538,7 @@
             <button class="back-link" type="button">← Kembali ke menu</button>
             <h3>Kelola Posisi</h3>
             <div class="stats">
-              <div class="stat"><b id="aTotal">0</b><span>Posisi</span></div>
-              <div class="stat"><b id="aTerisi">0</b><span>Sudah terisi</span></div>
-              <div class="stat"><b id="aKosong">0</b><span>Belum terisi</span></div>
+              <div class="stat"><b id="aTotal">0</b><span>Peserta</span></div>
             </div>
             <div class="toolbar">
               <div class="left"><input type="search" id="cariAdmin" placeholder="Cari posisi, mapel, atau NIK"></div>
@@ -1165,7 +1163,7 @@
     try {
       const d = await api({ action: 'listPeserta', pin });
       if (!d.ok) throw new Error(d.pesan);
-      semuaPeserta = d.peserta;
+      semuaPeserta = d.peserta.filter(p => p.nik); // hanya yang sudah registrasi
       renderStats();
       renderTabelPenguji($('cari').value);
       setMsg($('msgPenguji'), '');
@@ -1403,8 +1401,6 @@
   function renderAdmin(filter = '') {
     const q = filter.trim().toLowerCase();
     $('aTotal').textContent = semuaAdmin.length;
-    $('aTerisi').textContent = semuaAdmin.filter(p => p.nik).length;
-    $('aKosong').textContent = semuaAdmin.filter(p => !p.nik).length;
 
     const daftar = semuaAdmin.filter(p =>
       !q || [p.nama, p.mapel, p.nik].some(x => String(x ?? '').toLowerCase().includes(q))
@@ -1435,7 +1431,7 @@
     try {
       const d = await api({ action: 'adminList', pin: pinAdm });
       if (!d.ok) throw new Error(d.pesan);
-      semuaAdmin = d.peserta;
+      semuaAdmin = d.peserta.filter(p => p.nik); // hanya yang sudah registrasi
       renderAdmin($('cariAdmin').value);
       setMsg($('msgAdmin'), '');
     } catch (e) {
