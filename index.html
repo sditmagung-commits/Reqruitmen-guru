@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Seleksi Guru | SDIT Muhammadiyah Harjamukti</title>
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png?v=2">
+<link rel="apple-touch-icon" href="logo.png?v=2">
 <style>
   :root {
     --green-950: #03190f;
@@ -307,18 +307,26 @@
   .menu-btn[data-sub="p-status"] b, .menu-btn[data-sub="p-status"] small { color: #fff; }
   .menu-btn[data-sub="p-status"].diumumkan { background: linear-gradient(145deg, #f0d27a, #d4a017); border-color: #d4a017; }
   .menu-btn[data-sub="p-status"].diumumkan b, .menu-btn[data-sub="p-status"].diumumkan small { color: #052e1c; }
+  /* Denyut cahaya lembut mengikuti bentuk logo */
+  .logo-img { animation: logoMasuk 0.9s var(--ease) both, denyutCahaya 3.2s ease-in-out 0.9s infinite; }
+  .logo-img { filter: drop-shadow(0 0 8px rgba(255,214,102,.5)); }
+  @keyframes denyutCahaya {
+    0%, 100% { filter: drop-shadow(0 0 3px rgba(255,214,102,.30)) drop-shadow(0 0 8px rgba(255,214,102,.15)); }
+    50%      { filter: drop-shadow(0 0 8px rgba(255,224,130,.85)) drop-shadow(0 0 22px rgba(255,214,102,.55)); }
+  }
 </style>
 </head>
 <body>
 
 <header>
   <div class="wrap brand">
-    <img class="logo-img" src="logo.png" alt="Logo SDIT Muhammadiyah Harjamukti"
+    <img class="logo-img" src="logo.png?v=2" alt="Logo SDIT Muhammadiyah Harjamukti"
          onerror="this.hidden=true;document.getElementById('logoFallback').hidden=false">
     <div class="badge" id="logoFallback" hidden>SDIT</div>
     <div>
       <h1>Seleksi Calon Guru</h1>
-      <p>SDIT Muhammadiyah Harjamukti · Kota Cirebon · <span id="jamLive">memuat waktu...</span></p>
+      <p>SDIT Muhammadiyah Harjamukti · Kota Cirebon</p>
+      <p><span id="jamLive">memuat waktu...</span></p>
     </div>
   </div>
 </header>
@@ -605,37 +613,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // Menghapus latar putih logo agar hanya logonya yang tampil
-  (function () {
-    const img = document.querySelector('.logo-img');
-    if (!img) return;
-    function bersihkan() {
-      try {
-        const c = document.createElement('canvas');
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        const data = ctx.getImageData(0, 0, c.width, c.height);
-        const d = data.data;
-        for (let i = 0; i < d.length; i += 4) {
-          const min = Math.min(d[i], d[i + 1], d[i + 2]);
-          if (min > 235) {
-            d[i + 3] = 0;                                   // putih murni: transparan
-          } else if (min > 215) {
-            d[i + 3] = Math.round(255 * (235 - min) / 20);  // tepi halus
-          }
-        }
-        ctx.putImageData(data, 0, 0);
-        img.src = c.toDataURL('image/png');
-      } catch (e) {
-        // Jika gagal, logo asli tetap tampil
-      }
-    }
-    if (img.complete && img.naturalWidth) bersihkan();
-    else img.addEventListener('load', bersihkan);
-  })();
-
   // Jam live sesuai zona waktu Indonesia Barat (WIB)
   (function () {
     const el = document.getElementById('jamLive');
