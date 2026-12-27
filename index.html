@@ -44,7 +44,8 @@
   .brand { display: flex; align-items: center; gap: 14px; }
   .logo-img {
     width: 60px; height: 60px; object-fit: contain; flex: 0 0 auto;
-    background: transparent; border-radius: 14px; padding: 0; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,.35);
+    background: transparent; border-radius: 0; padding: 0; overflow: visible; box-shadow: none;
+    mix-blend-mode: screen; /* latar hitam GIF menjadi transparan di atas header hijau */
   }
   .badge {
     width: 52px; height: 52px; border-radius: 14px;
