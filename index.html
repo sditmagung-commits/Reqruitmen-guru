@@ -748,18 +748,19 @@
   const SUPABASE_KEY = 'sb_publishable_eIQWnasaR47aRCnEMV4ExQ_inWPDy3z';
   const NILAI_LULUS = 75; // harus sama dengan nilai_lulus di database (hanya untuk tampilan)
 
-  // Jadwal rotasi: 4 kelompok, 3 ruangan, 4 slot. Satu kelompok menunggu di tiap slot.
+  // Jadwal rotasi: 4 kelompok, 4 ruangan, 4 slot. Semua kelompok bergerak di tiap slot.
   const SLOT_WAKTU = ['08.15 – 09.00', '09.10 – 09.55', '10.05 – 10.50', '11.00 – 11.45'];
   const STASIUN_INFO = {
     R1: { ruang: 'Ruang A', kegiatan: 'Wawancara (20 menit per peserta)' },
     R2: { ruang: 'Ruang B', kegiatan: 'Micro Teaching (15 + 5 menit per peserta)' },
-    R3: { ruang: 'Ruang C', kegiatan: 'Tes Pengetahuan Mapel (45 menit per kelompok)' }
+    R3: { ruang: 'Ruang C', kegiatan: 'Tes Pengetahuan Mapel (45 menit per kelompok)' },
+    R4: { ruang: 'Ruang D', kegiatan: 'Tes BTQ / Baca Tulis Al-Qur’an (45 menit per kelompok)' }
   };
   const PLAN = {
-    A: ['R1', 'R2', 'R3', null],
-    B: ['R2', 'R3', null, 'R1'],
-    C: ['R3', null, 'R1', 'R2'],
-    D: [null, 'R1', 'R2', 'R3']
+    A: ['R1', 'R2', 'R3', 'R4'],
+    B: ['R2', 'R3', 'R4', 'R1'],
+    C: ['R3', 'R4', 'R1', 'R2'],
+    D: ['R4', 'R1', 'R2', 'R3']
   };
 
   function jadwalKelompok(k) {
