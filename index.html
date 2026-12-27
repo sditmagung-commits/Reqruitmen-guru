@@ -423,6 +423,7 @@
     .row > .btn { width: 100%; flex: 1 1 100%; }
   }
   /* Notifikasi permintaan reset sandi */
+  #tbodyAdmin td.wrap small { display: block; }
   .notif { margin-bottom: 16px; padding: 14px; border-radius: 16px; background: #fff8e6; border: 1.5px solid #f2c14e; box-shadow: 0 0 12px rgba(242,193,78,.35); }
   .notif-judul { font-weight: 800; color: #073d25; }
   .notif-judul span { display: inline-block; min-width: 22px; margin-left: 6px; padding: 1px 6px; border-radius: 20px; background: #c0392b; color: #fff; text-align: center; font-size: 13px; }
@@ -1762,6 +1763,8 @@
     pinAdm = '';
     sessionStorage.removeItem('pinAdmin');
     semuaAdmin = [];
+    mintaReset = [];
+    $('notifSandi').hidden = true;
     $('pinAdmin').value = '';
     setMsg($('msgLoginAdmin'), '');
     $('adminHome').hidden = true;
@@ -1770,16 +1773,28 @@
   });
 
   // Notifikasi permintaan reset sandi
+  let mintaReset = [];
+
   async function muatNotif() {
     const kotak = $('notifSandi');
     if (!pinAdm) return void (kotak.hidden = true);
-    const res = await getSb().rpc('admin_list_minta', { p_pin: pinAdm });
-    const daftar = res.error || !res.data || !res.data.ok ? [] : res.data.daftar;
+    const res = await getSb().rpc('daftar_permintaan_sandi', { p_pin: pinAdm });
+    if (!pinAdm) return;
+    const galat = res.error ? res.error.message : (!res.data || !res.data.ok ? (res.data && res.data.pesan) || 'Ditolak database.' : '');
+    if (galat) {
+      kotak.hidden = false;
+      kotak.innerHTML = `<div class="notif-judul">⚠️ Notifikasi reset sandi belum aktif</div><small>${esc(galat)}</small>`;
+      return;
+    }
+    const daftar = res.data.daftar;
+    const berubah = JSON.stringify(daftar) !== JSON.stringify(mintaReset);
+    mintaReset = daftar;
+    if (berubah) renderAdmin($('cariAdmin').value);
     kotak.hidden = !daftar.length;
     kotak.innerHTML = !daftar.length ? '' :
       `<div class="notif-judul">🔔 Permintaan reset sandi <span>${daftar.length}</span></div>` +
       daftar.map(x => `
-        <div class="notif-item" data-id="${esc(x.id)}" data-nama="${esc(x.nama)}">
+        <div class="notif-item" data-id="${esc(x.id)}" data-nama="${esc(x.nama)}" data-email="${esc(x.email)}">
           <div><b>${esc(x.nama)}</b><small>${esc(x.mapel || '-')} · ${esc(x.email)}</small><small>${esc(x.waktu)} WIB · diisi sebagai “${esc(x.namaDiisi)}”</small></div>
           <div class="notif-aksi">
             <button type="button" class="btn small" data-notif="reset">Buat sandi baru</button>
@@ -1788,21 +1803,26 @@
         </div>`).join('');
   }
 
+  async function tutupMinta(email) {
+    const res = await getSb().rpc('tutup_permintaan_sandi', { p_pin: pinAdm, p_email: email });
+    if (res.error) throw new Error(res.error.message);
+  }
+
   $('notifSandi').addEventListener('click', async e => {
     const btn = e.target.closest('[data-notif]');
     if (!btn) return;
-    const { id, nama } = btn.closest('.notif-item').dataset;
+    const { id, nama, email } = btn.closest('.notif-item').dataset;
     try {
       if (btn.dataset.notif === 'reset') {
         if (!(await tanya(`Buat kata sandi baru untuk "${nama}"? Pastikan pengirim pesan memang pemilik akun ini.`, { judul: 'Konfirmasi' }))) return;
         btn.disabled = true;
         const d = await api({ action: 'adminSandi', pin: pinAdm, id });
         if (!d.ok) throw new Error(d.pesan);
+        await tutupMinta(email);
         tampilInfo(`Email: ${d.email} · Kata sandi baru: ${d.sandi}`, 'Sandi baru', '✓');
       } else {
         btn.disabled = true;
-        const res = await getSb().rpc('admin_selesai_minta', { p_pin: pinAdm, p_id: id });
-        if (res.error) throw new Error(res.error.message);
+        await tutupMinta(email);
       }
       await muatNotif();
     } catch (err) {
@@ -1812,7 +1832,7 @@
   });
 
   setInterval(() => {
-    if (!document.hidden && pinAdm && !$('adminHome').hidden) muatNotif().catch(() => {});
+    if (!document.hidden && pinAdm && !$('role-admin').hidden) muatNotif().catch(() => {});
   }, 10000);
 
   function renderAdmin(filter = '') {
@@ -1830,7 +1850,7 @@
     tbody.innerHTML = daftar.map((p, i) => `
       <tr data-id="${esc(p.id)}">
         <td>${i + 1}</td>
-        <td class="wrap"><b>${esc(p.nama)}</b><small>${esc(p.mapel || '')}${p.kelompok ? ' · Kelompok ' + esc(p.kelompok) : ''}</small><small>${esc(p.email || '')}</small></td>
+        <td class="wrap"><b>${esc(p.nama)}</b><small>${esc(p.mapel || '')}${p.kelompok ? ' · Kelompok ' + esc(p.kelompok) : ''}</small><small>${esc(p.email || '')}</small>${mintaReset.some(x => String(x.id) === String(p.id)) ? '<span class="pill wait">🔔 Minta reset sandi</span>' : ''}</td>
         <td>${p.nik ? '<span class="pill ok">Terisi</span>' : '<span class="pill wait">Kosong</span>'}</td>
         <td>${badgeKeputusan(p.keputusan)}</td>
         <td>
@@ -1889,7 +1909,7 @@
         'Jazakumullahu khairan katsiran.',
         'Wassalamu’alaikum warahmatullahi wabarakatuh.'
       ].join('\n');
-      getSb().rpc('minta_sandi', { p_nama: n, p_email: m }).then(() => {}, () => {});
+      getSb().rpc('kirim_permintaan_sandi', { p_nama: n, p_email: m }).then(() => {}, () => {});
       window.open('https://wa.me/6285922263966?text=' + encodeURIComponent(pesan), '_blank', 'noopener');
       tutup();
     });
@@ -1910,6 +1930,7 @@
         const d = await api({ action: 'adminSandi', pin: pinAdm, id });
         if (!d.ok) throw new Error(d.pesan);
         tampilInfo(`Email: ${d.email} · Kata sandi baru: ${d.sandi}. Juga dikirim ke email peserta.`, 'Sandi baru', '✓');
+        await tutupMinta(p.email).then(muatNotif).catch(() => {});
       } catch (err) {
         setMsg($('msgAdmin'), err.message, 'err');
       }
@@ -1923,6 +1944,7 @@
       try {
         const d = await api({ action: 'adminGantiSandi', pin: pinAdm, id, sandi });
         setMsg($('msgAdmin'), d.pesan, d.ok ? 'ok' : 'err');
+        if (d.ok && p.email) await tutupMinta(p.email).then(muatNotif).catch(() => {});
       } catch (err) {
         setMsg($('msgAdmin'), err.message, 'err');
       }
