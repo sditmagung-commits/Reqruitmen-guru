@@ -370,20 +370,23 @@
           <p class="muted" style="margin:6px 0 0">Tulis nama lengkap <b>tanpa gelar</b>, misalnya: Anggarsari</p>
           <label for="posisiDaftar">Pilih posisi Anda</label>
             <select id="posisiDaftar"><option value="">Memuat posisi...</option></select>
-            <label for="emailDaftar">Email aktif (untuk kabar pengumuman)</label>
+            <label for="emailDaftar">Email aktif (untuk masuk dan kabar pengumuman)</label>
             <input type="text" id="emailDaftar" inputmode="email" autocomplete="email" placeholder="nama@gmail.com">
-            <label for="nikDaftar">NIK (16 digit)</label>
+            <label for="sandiDaftar">Buat kata sandi</label>
             <div class="row">
-              <input type="text" id="nikDaftar" inputmode="numeric" maxlength="16" placeholder="Masukkan 16 digit NIK" autocomplete="off">
+              <input type="password" id="sandiDaftar" autocomplete="new-password" placeholder="Gabungan huruf dan angka">
               <button class="btn" id="btnDaftar" type="button">Daftar</button>
             </div>
+            <p class="muted" style="margin:6px 0 0">Sebaiknya gabungan <b>huruf dan angka</b>, minimal <b>8 karakter</b>. Hindari nama atau tanggal lahir. Ingat baik-baik, karena dipakai untuk masuk bersama email Anda.</p>
             <div class="msg" id="msgDaftar"></div>
           </form>
 
           <form id="formMasuk" onsubmit="return false;" hidden>
-            <label for="nikMasuk">NIK (16 digit)</label>
+            <label for="emailMasuk">Email</label>
+            <input type="text" id="emailMasuk" inputmode="email" autocomplete="username" placeholder="nama@gmail.com">
+            <label for="sandiMasuk">Kata sandi</label>
             <div class="row">
-              <input type="text" id="nikMasuk" inputmode="numeric" maxlength="16" placeholder="Masukkan 16 digit NIK" autocomplete="off">
+              <input type="password" id="sandiMasuk" autocomplete="current-password" placeholder="Masukkan kata sandi">
               <button class="btn" id="btnMasuk" type="button">Masuk</button>
             </div>
             <div class="msg" id="msgMasuk"></div>
@@ -575,19 +578,19 @@
               <div class="stat"><b id="aTotal">0</b><span>Peserta</span></div>
             </div>
             <div class="toolbar">
-              <div class="left"><input type="search" id="cariAdmin" placeholder="Cari posisi, mapel, atau NIK"></div>
+              <div class="left"><input type="search" id="cariAdmin" placeholder="Cari nama atau mapel"></div>
               <div class="right"><button class="btn ghost small" id="btnRefreshAdmin" type="button">Muat ulang</button></div>
             </div>
             <div class="msg" id="msgAdmin"></div>
             <div class="muted" id="infoAdmin" style="margin-top:4px"></div>
             <div class="table-wrap">
               <table class="tbl">
-                <thead><tr><th>No</th><th>Posisi</th><th>NIK</th><th>Status</th><th>Keputusan</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>No</th><th>Posisi</th><th>Status</th><th>Keputusan</th><th>Aksi</th></tr></thead>
                 <tbody id="tbodyAdmin"></tbody>
               </table>
             </div>
             <p class="muted" style="margin-top:10px">
-              <b>Kosongkan</b> menghapus NIK dan seluruh nilai peserta, lalu posisinya bisa didaftar ulang.
+              <b>Kosongkan</b> menghapus akun dan seluruh nilai peserta, lalu posisinya bisa didaftar ulang.
               <b>Hapus</b> menghapus posisi secara permanen dari sistem.
             </p>
           </div>
@@ -713,6 +716,8 @@
         res = await client.rpc('simpan_nilai', { p_pin: body.pin, p_nik: body.nik, p_stasiun: stasiun, p_nilai: nilai });
         break;
       }
+      case 'daftarAkun':        res = await client.rpc('daftar_akun', { p_id: String(body.id), p_nama: body.nama, p_email: body.email, p_sandi: body.sandi }); break;
+      case 'masukAkun':         res = await client.rpc('masuk_akun', { p_email: body.email, p_sandi: body.sandi }); break;
       case 'simpanEmail':       res = await client.rpc('simpan_email', { p_nik: body.nik, p_email: body.email }); break;
       case 'ambilEmail':        res = await client.rpc('ambil_email', { p_nik: body.nik }); break;
       case 'kirimNotif':        res = await client.rpc('kirim_notif_pengumuman', { p_pin: body.pin }); break;
@@ -914,32 +919,30 @@
   async function daftar() {
     const id = $('posisiDaftar').value;
     const nama = $('namaDaftar').value.trim().replace(/\s+/g, ' ').replace(/,.*$/, '').trim();
-    const nik = $('nikDaftar').value.trim();
+    const sandi = $('sandiDaftar').value;
     const msg = $('msgDaftar');
     setMsg(msg, '');
 
     if (nama.length < 3) return setMsg(msg, 'Nama lengkap wajib diisi (tanpa gelar).', 'err');
     if (!id) return setMsg(msg, 'Pilih posisi Anda terlebih dahulu.', 'err');
-    if (!isNik(nik)) return setMsg(msg, 'NIK harus 16 digit angka.', 'err');
-
     const email = $('emailDaftar').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg(msg, 'Isi alamat email yang benar, misalnya nama@gmail.com.', 'err');
+    if (sandi.length < 8 || !/[A-Za-z]/.test(sandi) || !/[0-9]/.test(sandi)) return setMsg(msg, 'Kata sandi minimal 8 karakter, berisi huruf dan angka.', 'err');
 
     const btn = $('btnDaftar');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>';
     try {
-      const d = await api({ action: 'daftarPosisi', id, nik, nama });
+      const d = await api({ action: 'daftarAkun', id, nama, email, sandi });
       if (!d.ok) {
         setMsg(msg, d.pesan, 'err');
         muatPosisi();
         return;
       }
       setMsg(msg, 'Pendaftaran berhasil. Membuka data Anda...', 'ok');
-      const hasilEmail = await api({ action: 'simpanEmail', nik, email });
-      await masukDenganNik(nik, false);
+      await masukDenganNik(d.kode, false);
       $('emailDaftar').value = '';
-      if (!hasilEmail.ok) setMsg($('msgEmail'), hasilEmail.pesan, 'err');
+      $('sandiDaftar').value = '';
     } catch (e) {
       setMsg(msg, e.message || 'Gagal terhubung ke server.', 'err');
     } finally {
@@ -949,17 +952,20 @@
   }
 
   async function masuk() {
-    const nik = $('nikMasuk').value.trim();
+    const email = $('emailMasuk').value.trim();
+    const sandi = $('sandiMasuk').value;
     const msg = $('msgMasuk');
     setMsg(msg, '');
-    if (!isNik(nik)) return setMsg(msg, 'NIK harus 16 digit angka.', 'err');
+    if (!email || !sandi) return setMsg(msg, 'Isi email dan kata sandi.', 'err');
 
     const btn = $('btnMasuk');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>';
     try {
-      const ok = await masukDenganNik(nik, false);
-      if (!ok) setMsg(msg, 'NIK tidak terdaftar. Hubungi panitia.', 'err');
+      const d = await api({ action: 'masukAkun', email, sandi });
+      if (!d.ok) return setMsg(msg, d.pesan, 'err');
+      await masukDenganNik(d.kode, false);
+      $('sandiMasuk').value = '';
     } catch (e) {
       setMsg(msg, e.message || 'Gagal terhubung ke server.', 'err');
     } finally {
@@ -1014,7 +1020,7 @@
 
   function renderSteps(d) {
     const langkah = [
-      { judul: 'Registrasi', sub: 'Posisi dan NIK tercatat', done: true },
+      { judul: 'Registrasi', sub: 'Akun dan posisi tercatat', done: true },
       { judul: 'Ujian', sub: 'Hadir 5 Januari 2027', done: !!d.hadir },
       { judul: 'Hasil', sub: d.diumumkan ? 'Sudah diumumkan' : 'Menunggu pengumuman', done: !!d.diumumkan }
     ];
@@ -1030,8 +1036,9 @@
     localStorage.removeItem(KEY_NIK);
     nikAktif = null;
     dataPeserta = null;
-    $('nikMasuk').value = '';
-    $('nikDaftar').value = '';
+    $('emailMasuk').value = '';
+    $('sandiMasuk').value = '';
+    $('sandiDaftar').value = '';
     setMsg($('msgMasuk'), '');
     setMsg($('msgDaftar'), '');
     tampilAuthPeserta();
@@ -1058,10 +1065,8 @@
 
   $('btnDaftar').addEventListener('click', daftar);
   $('btnMasuk').addEventListener('click', masuk);
-  $('nikMasuk').addEventListener('keydown', e => { if (e.key === 'Enter') masuk(); });
-  $('nikDaftar').addEventListener('keydown', e => { if (e.key === 'Enter') daftar(); });
-  $('nikMasuk').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
-  $('nikDaftar').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
+  $('sandiMasuk').addEventListener('keydown', e => { if (e.key === 'Enter') masuk(); });
+  $('sandiDaftar').addEventListener('keydown', e => { if (e.key === 'Enter') daftar(); });
   $('btnPerbarui').addEventListener('click', perbarui);
   $('btnKeluarPeserta').addEventListener('click', keluarPeserta);
 
@@ -1070,7 +1075,7 @@
       ? `<span class="pill ok">✓ Hadir${d.waktuHadir ? ' · ' + esc(d.waktuHadir) : ''}</span>`
       : `<span class="pill wait">Belum tercatat hadir</span>`;
 
-    let html = `<div class="person-bar" style="margin-bottom:0"><div><b>Kehadiran</b><div class="sub-t">Status kehadiran Anda pada hari ujian</div></div>${hadirPill}</div>`;
+    let html = `<div class="person-bar" style="margin-bottom:0"><div><b>Kehadiran</b><div class="sub-t">Tercatat otomatis saat registrasi</div></div>${hadirPill}</div>`;
 
     if (!d.diumumkan) {
       html += `<div class="notice">Hasil seleksi belum diumumkan. Tekan <b>Perbarui</b> setelah pengumuman resmi dari sekolah.</div>`;
@@ -1413,7 +1418,7 @@
   });
 
   // ============ REKAP PDF (A4) ============
-  async function cetakRekap(pinPakai, denganNik) {
+  async function cetakRekap(pinPakai) {
     // Jendela dibuka lebih dulu agar tidak diblokir sebagai pop-up
     let w = window.open('', '_blank');
     if (!w) return tampilInfo('Izinkan pop-up untuk halaman ini, lalu coba lagi.', 'Pop-up diblokir', '!', true);
@@ -1439,13 +1444,12 @@
       const hitung = k => list.filter(p => p.keputusan === k).length;
       const baris = list.map((p, i) => `<tr>
         <td class="c">${i + 1}</td><td>${esc(p.nama)}</td>
-        ${denganNik ? `<td>${esc(p.nik)}</td>` : ''}
         <td>${esc(p.mapel || '-')}</td><td class="c">${esc(p.kelompok || '-')}</td>
         <td class="c">${p.hadir ? 'Hadir' : '-'}</td>
         <td class="c">${esc(p.wawancara ?? '-')}</td><td class="c">${esc(p.micro ?? '-')}</td>
         <td class="c">${esc(p.pengetahuan ?? '-')}</td><td class="c">${esc(p.rata ?? '-')}</td>
         <td class="c">${esc(p.keputusan || 'Belum dinilai')}</td></tr>`).join('')
-        || `<tr><td class="c" colspan="${denganNik ? 11 : 10}">Belum ada peserta terdaftar.</td></tr>`;
+        || `<tr><td class="c" colspan="10">Belum ada peserta terdaftar.</td></tr>`;
       const tanggal = new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
       const logo = new URL('logo.png', location.href).href;
 
@@ -1489,7 +1493,7 @@
           </div><span></span></div>
         <h1>REKAPITULASI SELEKSI CALON GURU</h1>
         <div class="info">Pelaksanaan: 5 Januari 2027 · Peserta: ${list.length} · Lulus: ${hitung('LULUS')} · Tidak lulus: ${hitung('TIDAK LULUS')}</div>
-        <table><thead><tr><th>No</th><th>Nama</th>${denganNik ? '<th>NIK</th>' : ''}<th>Posisi</th><th>Kel.</th><th>Hadir</th>
+        <table><thead><tr><th>No</th><th>Nama</th><th>Posisi</th><th>Kel.</th><th>Hadir</th>
           <th>Wawancara</th><th>Micro Teaching</th><th>Pengetahuan</th><th>Rata-rata</th><th>Keputusan</th></tr></thead>
           <tbody>${baris}</tbody></table>
         <div class="ttd">
@@ -1502,8 +1506,8 @@
       tampilInfo(e.message, 'Gagal', '!', true);
     }
   }
-  $('btnRekapPenguji').addEventListener('click', () => cetakRekap(pin, false));
-  $('btnRekapAdmin').addEventListener('click', () => cetakRekap(pinAdm, true));
+  $('btnRekapPenguji').addEventListener('click', () => cetakRekap(pin));
+  $('btnRekapAdmin').addEventListener('click', () => cetakRekap(pinAdm));
 
   // Umumkan / tarik pengumuman
   $('btnUmumkan').addEventListener('click', async () => {
@@ -1590,18 +1594,17 @@
     $('aTotal').textContent = semuaAdmin.length;
 
     const daftar = semuaAdmin.filter(p =>
-      !q || [p.nama, p.mapel, p.nik].some(x => String(x ?? '').toLowerCase().includes(q))
+      !q || [p.nama, p.mapel].some(x => String(x ?? '').toLowerCase().includes(q))
     );
     const tbody = $('tbodyAdmin');
     if (!daftar.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="empty">Tidak ada data.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">Tidak ada data.</td></tr>`;
       return;
     }
     tbody.innerHTML = daftar.map((p, i) => `
       <tr data-id="${esc(p.id)}">
         <td>${i + 1}</td>
         <td class="wrap"><b>${esc(p.nama)}</b><small>${esc(p.mapel || '')}${p.kelompok ? ' · Kelompok ' + esc(p.kelompok) : ''}</small></td>
-        <td>${p.nik ? esc(p.nik) : '<span class="muted">—</span>'}</td>
         <td>${p.nik ? '<span class="pill ok">Terisi</span>' : '<span class="pill wait">Kosong</span>'}</td>
         <td>${badgeKeputusan(p.keputusan)}</td>
         <td>
@@ -1639,8 +1642,8 @@
 
     const hapus = btn.dataset.aksi === 'hapus';
     const pesan = hapus
-      ? `Hapus posisi "${p.nama}" secara permanen? Data nilai dan NIK di posisi ini ikut terhapus.`
-      : `Kosongkan posisi "${p.nama}"? NIK dan seluruh nilai akan dihapus, dan posisinya bisa didaftar ulang.`;
+      ? `Hapus posisi "${p.nama}" secara permanen? Data nilai dan akun di posisi ini ikut terhapus.`
+      : `Kosongkan posisi "${p.nama}"? Akun dan seluruh nilai akan dihapus, dan posisinya bisa didaftar ulang.`;
     if (!(await tanya(pesan, { judul: 'Konfirmasi' }))) return;
 
     btn.disabled = true;
