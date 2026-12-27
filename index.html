@@ -504,7 +504,8 @@
               <input type="password" id="sandiMasuk" autocomplete="current-password" placeholder="Masukkan kata sandi">
               <button class="btn" id="btnMasuk" type="button">Masuk</button>
             </div>
-            <div class="msg" id="msgMasuk"></div>
+            <button type="button" id="btnLupa" style="background:none;border:0;padding:8px 0;color:#0f5a3a;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer">Lupa sandi?</button>
+          <div class="msg" id="msgMasuk"></div>
           </form>
         </div>
 
@@ -1706,7 +1707,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button class="btn ghost small" data-aksi="sandi" type="button" ${p.email ? '' : 'disabled'}>Sandi baru</button>
             <button class="btn ghost small" data-aksi="kosongkan" type="button" ${p.nik ? '' : 'disabled'}>Kosongkan</button>
-            <button class="btn ghost small" data-aksi="sandi" type="button">Ganti sandi</button>
+            <button class="btn ghost small" data-aksi="ganti" type="button">Ganti sandi</button>
             <button class="btn danger small" data-aksi="hapus" type="button">Hapus</button>
           </div>
         </td>
@@ -1720,7 +1721,7 @@
       if (!d.ok) throw new Error(d.pesan);
       semuaAdmin = d.peserta.filter(p => p.nik); // hanya yang sudah registrasi
       renderAdmin($('cariAdmin').value);
-      setMsg($('msgAdmin'), '');
+      if (!senyap) setMsg($('msgAdmin'), '');
     } catch (e) {
       setMsg($('msgAdmin'), e.message, 'err');
     }
@@ -1728,6 +1729,9 @@
 
   $('btnRefreshAdmin').addEventListener('click', () => muatAdmin());
   $('cariAdmin').addEventListener('input', e => renderAdmin(e.target.value));
+
+  $('btnLupa').addEventListener('click', () =>
+    tampilInfo('Hubungi admin seleksi dan sebutkan nama serta email yang didaftarkan. Admin akan membuatkan kata sandi baru.', 'Lupa sandi', '?'));
 
   // Kosongkan atau hapus posisi
   $('tbodyAdmin').addEventListener('click', async (e) => {
@@ -1751,7 +1755,7 @@
       return;
     }
 
-    if (btn.dataset.aksi === 'sandi') {
+    if (btn.dataset.aksi === 'ganti') {
       const sandi = window.prompt(`Kata sandi baru untuk ${p.nama} (minimal 8 karakter, huruf dan angka):`);
       if (!sandi) return;
       try {
