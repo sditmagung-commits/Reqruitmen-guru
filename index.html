@@ -422,6 +422,13 @@
     header .logo-img { width: 72px; height: 72px; }
     .row > .btn { width: 100%; flex: 1 1 100%; }
   }
+  /* Notifikasi permintaan reset sandi */
+  .notif { margin-bottom: 16px; padding: 14px; border-radius: 16px; background: #fff8e6; border: 1.5px solid #f2c14e; box-shadow: 0 0 12px rgba(242,193,78,.35); }
+  .notif-judul { font-weight: 800; color: #073d25; }
+  .notif-judul span { display: inline-block; min-width: 22px; margin-left: 6px; padding: 1px 6px; border-radius: 20px; background: #c0392b; color: #fff; text-align: center; font-size: 13px; }
+  .notif-item { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(7,61,37,.12); }
+  .notif-item small { display: block; color: #5b6b62; overflow-wrap: anywhere; }
+  .notif-aksi { display: flex; gap: 6px; }
 </style>
 </head>
 <body>
@@ -703,6 +710,7 @@
         </div>
 
         <div id="adminHome" hidden>
+          <div class="notif" id="notifSandi" aria-live="polite" hidden></div>
           <div class="person-bar" style="margin-bottom:16px">
             <div>
               <div class="nama">Panel Admin</div>
@@ -1725,6 +1733,7 @@
     $('adminAuth').hidden = true;
     $('adminHome').hidden = false;
     tutupSemuaSub($('role-admin'));
+    muatNotif().catch(() => {});
   }
 
   async function loginAdmin() {
@@ -1759,6 +1768,52 @@
     $('adminAuth').hidden = false;
     kembaliKeLanding();
   });
+
+  // Notifikasi permintaan reset sandi
+  async function muatNotif() {
+    const kotak = $('notifSandi');
+    if (!pinAdm) return void (kotak.hidden = true);
+    const res = await getSb().rpc('admin_list_minta', { p_pin: pinAdm });
+    const daftar = res.error || !res.data || !res.data.ok ? [] : res.data.daftar;
+    kotak.hidden = !daftar.length;
+    kotak.innerHTML = !daftar.length ? '' :
+      `<div class="notif-judul">🔔 Permintaan reset sandi <span>${daftar.length}</span></div>` +
+      daftar.map(x => `
+        <div class="notif-item" data-id="${esc(x.id)}" data-nama="${esc(x.nama)}">
+          <div><b>${esc(x.nama)}</b><small>${esc(x.mapel || '-')} · ${esc(x.email)}</small><small>${esc(x.waktu)} WIB · diisi sebagai “${esc(x.namaDiisi)}”</small></div>
+          <div class="notif-aksi">
+            <button type="button" class="btn small" data-notif="reset">Buat sandi baru</button>
+            <button type="button" class="btn ghost small" data-notif="selesai">Abaikan</button>
+          </div>
+        </div>`).join('');
+  }
+
+  $('notifSandi').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-notif]');
+    if (!btn) return;
+    const { id, nama } = btn.closest('.notif-item').dataset;
+    try {
+      if (btn.dataset.notif === 'reset') {
+        if (!(await tanya(`Buat kata sandi baru untuk "${nama}"? Pastikan pengirim pesan memang pemilik akun ini.`, { judul: 'Konfirmasi' }))) return;
+        btn.disabled = true;
+        const d = await api({ action: 'adminSandi', pin: pinAdm, id });
+        if (!d.ok) throw new Error(d.pesan);
+        tampilInfo(`Email: ${d.email} · Kata sandi baru: ${d.sandi}`, 'Sandi baru', '✓');
+      } else {
+        btn.disabled = true;
+        const res = await getSb().rpc('admin_selesai_minta', { p_pin: pinAdm, p_id: id });
+        if (res.error) throw new Error(res.error.message);
+      }
+      await muatNotif();
+    } catch (err) {
+      btn.disabled = false;
+      tampilInfo(err.message, 'Gagal', '!', true);
+    }
+  });
+
+  setInterval(() => {
+    if (!document.hidden && pinAdm && !$('adminHome').hidden) muatNotif().catch(() => {});
+  }, 10000);
 
   function renderAdmin(filter = '') {
     const q = filter.trim().toLowerCase();
@@ -1834,6 +1889,7 @@
         'Jazakumullahu khairan katsiran.',
         'Wassalamu’alaikum warahmatullahi wabarakatuh.'
       ].join('\n');
+      getSb().rpc('minta_sandi', { p_nama: n, p_email: m }).then(() => {}, () => {});
       window.open('https://wa.me/6285922263966?text=' + encodeURIComponent(pesan), '_blank', 'noopener');
       tutup();
     });
