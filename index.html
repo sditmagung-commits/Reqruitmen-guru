@@ -76,6 +76,7 @@
     font: inherit; width: 100%; padding: 11px 14px; border: 1px solid var(--line);
     border-radius: 12px; background: #fff; transition: border-color .3s var(--ease), box-shadow .3s var(--ease);
   }
+  select { font: inherit; width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
   input:focus { border-color: var(--green-600); box-shadow: 0 0 0 4px rgba(23,112,74,.12); outline: none; }
 
   .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
@@ -231,8 +232,8 @@
         </form>
 
         <form id="formDaftar" onsubmit="return false;" hidden>
-          <label for="namaDaftar">Nama lengkap (sesuai ijazah / KTP)</label>
-          <input type="text" id="namaDaftar" placeholder="Contoh: Siti Aminah, S.Pd." autocomplete="name">
+          <label for="posisiDaftar">Pilih posisi Anda</label>
+          <select id="posisiDaftar"><option value="">Memuat posisi...</option></select>
           <label for="nikDaftar">NIK (16 digit)</label>
           <div class="row">
             <input type="text" id="nikDaftar" inputmode="numeric" maxlength="16" placeholder="Masukkan 16 digit NIK" autocomplete="off">
@@ -315,7 +316,7 @@
             <tbody id="tbodyPenguji"></tbody>
           </table>
         </div>
-        <p class="muted" style="margin-top:10px">Isi nilai sesuai stasiun Anda. Nilai tersimpan otomatis saat kolom ditinggalkan. Peserta yang mendaftar sendiri perlu diatur mapel dan kelompoknya oleh panitia.</p>
+        <p class="muted" style="margin-top:10px">Isi nilai sesuai stasiun Anda. Nilai tersimpan otomatis saat kolom ditinggalkan. Posisi yang belum diisi peserta ditandai "Belum didaftar".</p>
       </div>
     </section>
   </div>
@@ -376,8 +377,10 @@
     const client = getSb();
     let res;
     switch (body.action) {
-      case 'daftar':
-        res = await client.rpc('register_peserta', { p_nama: body.nama, p_nik: body.nik }); break;
+      case 'listPosisi':
+        res = await client.rpc('list_posisi'); break;
+      case 'daftarPosisi':
+        res = await client.rpc('daftar_posisi', { p_id: body.id, p_nik: body.nik }); break;
       case 'loginPeserta':
         res = await client.rpc('login_peserta', { p_nik: body.nik }); break;
       case 'loginPenguji':
@@ -424,24 +427,47 @@
       });
       $('formMasuk').hidden = btn.dataset.mode !== 'masuk';
       $('formDaftar').hidden = btn.dataset.mode !== 'daftar';
+      if (btn.dataset.mode === 'daftar') muatPosisi();
     });
   });
 
+  async function muatPosisi() {
+    const sel = $('posisiDaftar');
+    sel.innerHTML = '<option value="">Memuat posisi...</option>';
+    try {
+      const d = await api({ action: 'listPosisi' });
+      if (!d.ok) throw new Error(d.pesan);
+      if (!d.posisi.length) {
+        sel.innerHTML = '<option value="">Semua posisi sudah terisi</option>';
+        return;
+      }
+      sel.innerHTML = '<option value="">— Pilih posisi —</option>' +
+        d.posisi.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+    } catch (e) {
+      sel.innerHTML = '<option value="">Gagal memuat posisi</option>';
+      setMsg($('msgDaftar'), e.message || 'Gagal memuat posisi.', 'err');
+    }
+  }
+
   async function daftar() {
-    const nama = $('namaDaftar').value.trim().replace(/\s+/g, ' ');
+    const id = $('posisiDaftar').value;
     const nik = $('nikDaftar').value.trim();
     const msg = $('msgDaftar');
     setMsg(msg, '');
 
-    if (nama.length < 3) return setMsg(msg, 'Nama lengkap wajib diisi.', 'err');
+    if (!id) return setMsg(msg, 'Pilih posisi Anda terlebih dahulu.', 'err');
     if (!isNik(nik)) return setMsg(msg, 'NIK harus 16 digit angka.', 'err');
 
     const btn = $('btnDaftar');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>';
     try {
-      const d = await api({ action: 'daftar', nama, nik });
-      if (!d.ok) return setMsg(msg, d.pesan, 'err');
+      const d = await api({ action: 'daftarPosisi', id, nik });
+      if (!d.ok) {
+        setMsg(msg, d.pesan, 'err');
+        muatPosisi();
+        return;
+      }
       setMsg(msg, 'Pendaftaran berhasil. Membuka data Anda...', 'ok');
       const masuk = await api({ action: 'loginPeserta', nik });
       if (masuk.ok) tampilDashPeserta(nik, masuk);
@@ -511,7 +537,7 @@
     $('authPeserta').hidden = false;
     $('nikMasuk').value = '';
     $('nikDaftar').value = '';
-    $('namaDaftar').value = '';
+    $('posisiDaftar').value = '';
     setMsg($('msgMasuk'), '');
     setMsg($('msgDaftar'), '');
   }
@@ -664,7 +690,7 @@
         <td class="wrap"><b>${esc(p.nama)}</b><small>${sub}</small></td>
         <td>${p.hadir
           ? `<span class="pill ok">✓ Hadir</span><div class="muted">${esc(p.waktuHadir)}</div>`
-          : `<button class="btn small" data-aksi="absen" type="button">Tandai hadir</button>`}</td>
+          : (p.nik ? `<button class="btn small" data-aksi="absen" type="button">Tandai hadir</button>` : '<span class="pill wait">Belum didaftar</span>')}</td>
         <td><input type="number" min="0" max="100" data-stasiun="wawancara" value="${esc(p.wawancara ?? '')}"></td>
         <td><input type="number" min="0" max="100" data-stasiun="micro" value="${esc(p.micro ?? '')}"></td>
         <td><input type="number" min="0" max="100" data-stasiun="pengetahuan" value="${esc(p.pengetahuan ?? '')}"></td>
@@ -749,6 +775,11 @@
     const input = e.target.closest('input[data-stasiun]');
     if (!input) return;
     const nik = input.closest('tr').dataset.nik;
+    if (!nik) {
+      setMsg($('msgPenguji'), 'Posisi ini belum diisi peserta.', 'err');
+      input.value = '';
+      return;
+    }
     const val = input.value.trim();
     if (val !== '' && (Number(val) < 0 || Number(val) > 100)) {
       setMsg($('msgPenguji'), 'Nilai harus antara 0 dan 100.', 'err');
