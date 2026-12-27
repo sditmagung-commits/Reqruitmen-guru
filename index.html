@@ -196,7 +196,7 @@
   .pill.bad { background: var(--bad-bg); color: var(--bad); }
   .pill.wait { background: var(--wait-bg); color: var(--wait); }
 
-  .scores { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+  .scores { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-top: 14px; }
   .score { border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center; background: #fff; }
   .score .cap { font-size: 12.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
   .score .val { font-size: 26px; font-weight: 800; color: var(--green-800); margin-top: 4px; }
@@ -498,7 +498,7 @@
                 <thead>
                   <tr>
                     <th>No</th><th>Peserta</th><th>Kehadiran</th>
-                    <th>Wawancara</th><th>Micro Teaching</th><th>Pengetahuan</th>
+                    <th>Wawancara</th><th>Micro Teaching</th><th>Pengetahuan</th><th>BTQ</th>
                     <th>Rata-rata</th><th>Keputusan</th>
                   </tr>
                 </thead>
@@ -1087,6 +1087,7 @@
           <div class="score"><div class="cap">Wawancara</div><div class="val">${esc(n.wawancara ?? '-')}</div></div>
           <div class="score"><div class="cap">Micro Teaching</div><div class="val">${esc(n.micro ?? '-')}</div></div>
           <div class="score"><div class="cap">Pengetahuan</div><div class="val">${esc(n.pengetahuan ?? '-')}</div></div>
+          <div class="score"><div class="cap">BTQ</div><div class="val">${esc(n.btq ?? '-')}</div></div>
           <div class="score"><div class="cap">Rata-rata</div><div class="val">${esc(n.rata ?? '-')}</div></div>
         </div>
         <div class="verdict ${lulus ? 'lulus' : 'tidak'}">
@@ -1204,7 +1205,7 @@
     );
     const tbody = $('tbodyPenguji');
     if (!daftar.length) {
-      tbody.innerHTML = `<tr><td colspan="8" class="empty">Tidak ada data.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="empty">Tidak ada data.</td></tr>`;
       return;
     }
     tbody.innerHTML = daftar.map((p, i) => `
@@ -1217,6 +1218,7 @@
         <td><input type="number" min="0" max="100" data-stasiun="wawancara" value="${esc(p.wawancara ?? '')}"></td>
         <td><input type="number" min="0" max="100" data-stasiun="micro" value="${esc(p.micro ?? '')}"></td>
         <td><input type="number" min="0" max="100" data-stasiun="pengetahuan" value="${esc(p.pengetahuan ?? '')}"></td>
+        <td><input type="number" min="0" max="100" data-stasiun="btq" value="${esc(p.btq ?? '')}"></td>
         <td>${esc(p.rata ?? '-')}</td>
         <td>${badgeKeputusan(p.keputusan)}</td>
       </tr>`).join('');
@@ -1447,9 +1449,9 @@
         <td>${esc(p.mapel || '-')}</td><td class="c">${esc(p.kelompok || '-')}</td>
         <td class="c">${p.hadir ? 'Hadir' : '-'}</td>
         <td class="c">${esc(p.wawancara ?? '-')}</td><td class="c">${esc(p.micro ?? '-')}</td>
-        <td class="c">${esc(p.pengetahuan ?? '-')}</td><td class="c">${esc(p.rata ?? '-')}</td>
+        <td class="c">${esc(p.pengetahuan ?? '-')}</td><td class="c">${esc(p.btq ?? '-')}</td><td class="c">${esc(p.rata ?? '-')}</td>
         <td class="c">${esc(p.keputusan || 'Belum dinilai')}</td></tr>`).join('')
-        || `<tr><td class="c" colspan="10">Belum ada peserta terdaftar.</td></tr>`;
+        || `<tr><td class="c" colspan="11">Belum ada peserta terdaftar.</td></tr>`;
       const tanggal = new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
       const logo = new URL('logo.png', location.href).href;
 
@@ -1494,7 +1496,7 @@
         <h1>REKAPITULASI SELEKSI CALON GURU</h1>
         <div class="info">Pelaksanaan: 5 Januari 2027 · Peserta: ${list.length} · Lulus: ${hitung('LULUS')} · Tidak lulus: ${hitung('TIDAK LULUS')}</div>
         <table><thead><tr><th>No</th><th>Nama</th><th>Posisi</th><th>Kel.</th><th>Hadir</th>
-          <th>Wawancara</th><th>Micro Teaching</th><th>Pengetahuan</th><th>Rata-rata</th><th>Keputusan</th></tr></thead>
+          <th>Wawancara</th><th>Micro Teaching</th><th>Pengetahuan</th><th>BTQ</th><th>Rata-rata</th><th>Keputusan</th></tr></thead>
           <tbody>${baris}</tbody></table>
         <div class="ttd">
           <div>Mengetahui,<br>Kepala Sekolah<span>${esc(ttd.kepsek) || '\u00a0'.repeat(40)}</span></div>
