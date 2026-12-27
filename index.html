@@ -335,7 +335,10 @@
           </div>
 
           <form id="formDaftar" onsubmit="return false;">
-            <label for="posisiDaftar">Pilih posisi Anda</label>
+            <label for="namaDaftar">Nama lengkap</label>
+          <input type="text" id="namaDaftar" placeholder="Contoh: Siti Aminah" autocomplete="name">
+          <p class="muted" style="margin:6px 0 0">Tulis nama lengkap <b>tanpa gelar</b>, misalnya: Siti Aminah</p>
+          <label for="posisiDaftar">Pilih posisi Anda</label>
             <select id="posisiDaftar"><option value="">Memuat posisi...</option></select>
             <label for="nikDaftar">NIK (16 digit)</label>
             <div class="row">
@@ -606,7 +609,7 @@
     let res;
     switch (body.action) {
       case 'listPosisi':        res = await client.rpc('list_posisi'); break;
-      case 'daftarPosisi':      res = await client.rpc('daftar_posisi', { p_id: body.id, p_nik: body.nik }); break;
+      case 'daftarPosisi':      res = await client.rpc('daftar_posisi', { p_id: body.id, p_nik: body.nik, p_nama: body.nama }); break;
       case 'loginPeserta':      res = await client.rpc('login_peserta', { p_nik: body.nik }); break;
       case 'loginPenguji':      res = await client.rpc('login_penguji', { p_pin: body.pin }); break;
       case 'listPeserta':       res = await client.rpc('list_peserta', { p_pin: body.pin }); break;
@@ -739,10 +742,12 @@
 
   async function daftar() {
     const id = $('posisiDaftar').value;
+    const nama = $('namaDaftar').value.trim().replace(/\s+/g, ' ').replace(/,.*$/, '').trim();
     const nik = $('nikDaftar').value.trim();
     const msg = $('msgDaftar');
     setMsg(msg, '');
 
+    if (nama.length < 3) return setMsg(msg, 'Nama lengkap wajib diisi (tanpa gelar).', 'err');
     if (!id) return setMsg(msg, 'Pilih posisi Anda terlebih dahulu.', 'err');
     if (!isNik(nik)) return setMsg(msg, 'NIK harus 16 digit angka.', 'err');
 
@@ -750,7 +755,7 @@
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>';
     try {
-      const d = await api({ action: 'daftarPosisi', id, nik });
+      const d = await api({ action: 'daftarPosisi', id, nik, nama });
       if (!d.ok) {
         setMsg(msg, d.pesan, 'err');
         muatPosisi();
