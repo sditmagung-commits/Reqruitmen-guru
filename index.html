@@ -424,6 +424,7 @@
               <div class="right"><button class="btn ghost small" id="btnRefresh" type="button">Muat ulang</button></div>
             </div>
             <div class="msg" id="msgPenguji"></div>
+            <div class="muted" id="infoPenguji" style="margin-top:4px"></div>
             <div class="table-wrap">
               <table class="tbl">
                 <thead>
@@ -491,6 +492,7 @@
               <div class="right"><button class="btn ghost small" id="btnRefreshAdmin" type="button">Muat ulang</button></div>
             </div>
             <div class="msg" id="msgAdmin"></div>
+            <div class="muted" id="infoAdmin" style="margin-top:4px"></div>
             <div class="table-wrap">
               <table class="tbl">
                 <thead><tr><th>No</th><th>Posisi</th><th>NIK</th><th>Status</th><th>Keputusan</th><th>Aksi</th></tr></thead>
@@ -994,8 +996,8 @@
       </tr>`).join('');
   }
 
-  async function muatPeserta() {
-    setMsg($('msgPenguji'), 'Memuat data...', '');
+  async function muatPeserta(senyap = false) {
+    if (!senyap) setMsg($('msgPenguji'), 'Memuat data...', '');
     try {
       const d = await api({ action: 'listPeserta', pin });
       if (!d.ok) throw new Error(d.pesan);
@@ -1008,7 +1010,36 @@
     }
   }
 
-  $('btnRefresh').addEventListener('click', muatPeserta);
+  $('btnRefresh').addEventListener('click', () => muatPeserta());
+
+  // ============ PEMBARUAN OTOMATIS (penguji & admin) ============
+  const JEDA_REFRESH_MS = 10000;
+
+  function catatWaktu(id) {
+    const jam = new Date().toLocaleTimeString('id-ID', {
+      timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    $(id).textContent = 'Diperbarui pukul ' + jam + ' WIB · otomatis setiap 10 detik';
+  }
+
+  setInterval(async () => {
+    if (document.hidden) return;
+
+    // Penguji: muat ulang tabel, kecuali saat sedang mengisi nilai agar tidak hilang
+    const bukaPenguji = pin && !$('role-penguji').hidden && !$('g-tabel').hidden;
+    const sedangIsi = $('tbodyPenguji').contains(document.activeElement);
+    if (bukaPenguji && !sedangIsi) {
+      await muatPeserta(true);
+      catatWaktu('infoPenguji');
+    }
+
+    // Admin: muat ulang daftar posisi
+    const bukaAdmin = pinAdm && !$('role-admin').hidden && !$('a-tabel').hidden;
+    if (bukaAdmin) {
+      await muatAdmin(true);
+      catatWaktu('infoAdmin');
+    }
+  }, JEDA_REFRESH_MS);
   $('cari').addEventListener('input', e => renderTabelPenguji(e.target.value));
 
   // Tandai hadir
@@ -1234,8 +1265,8 @@
       </tr>`).join('');
   }
 
-  async function muatAdmin() {
-    setMsg($('msgAdmin'), 'Memuat data...', '');
+  async function muatAdmin(senyap = false) {
+    if (!senyap) setMsg($('msgAdmin'), 'Memuat data...', '');
     try {
       const d = await api({ action: 'adminList', pin: pinAdm });
       if (!d.ok) throw new Error(d.pesan);
@@ -1247,7 +1278,7 @@
     }
   }
 
-  $('btnRefreshAdmin').addEventListener('click', muatAdmin);
+  $('btnRefreshAdmin').addEventListener('click', () => muatAdmin());
   $('cariAdmin').addEventListener('input', e => renderAdmin(e.target.value));
 
   // Kosongkan atau hapus posisi
