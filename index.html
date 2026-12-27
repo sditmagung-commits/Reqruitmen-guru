@@ -859,8 +859,14 @@
         sel.innerHTML = '<option value="">Semua posisi sudah terisi</option>';
         return;
       }
+      // Satu pilihan per mapel, tanpa batas jumlah pendaftar
+      const grup = new Map();
+      d.posisi.forEach(p => {
+        if (!grup.has(p.label)) grup.set(p.label, { id: p.id, sisa: 0 });
+        grup.get(p.label).sisa++;
+      });
       sel.innerHTML = '<option value="">— Pilih posisi —</option>' +
-        d.posisi.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+        [...grup].map(([label, g]) => `<option value="${esc(g.id)}">${esc(label)}</option>`).join('');
     } catch (e) {
       sel.innerHTML = '<option value="">Gagal memuat posisi</option>';
       setMsg($('msgDaftar'), e.message || 'Gagal memuat posisi.', 'err');
@@ -1261,10 +1267,10 @@
   // Cetak rundown per kelompok
   function cetakRundown(list) {
     const bagian = ['A', 'B', 'C', 'D'].map(k => {
-      const anggota = list.filter(p => p.kelompok === k);
+      const anggota = list.filter(p => p.kelompok === k && p.nik);
       const daftar = anggota.length
         ? anggota.map(p => `<li>${esc(p.nama)} <span class="m">· ${esc(p.mapel || '-')}</span>${p.nik ? '' : ' <i>(posisi belum terisi)</i>'}</li>`).join('')
-        : '<li><i>Belum ada posisi</i></li>';
+        : '<li><i>Belum ada peserta</i></li>';
       const baris = jadwalKelompok(k).map(j =>
         `<tr><td>${esc(j.waktu)}</td><td>${esc(j.ruang)}</td><td>${esc(j.kegiatan)}</td></tr>`
       ).join('');
