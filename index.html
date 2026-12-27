@@ -370,6 +370,8 @@
           <p class="muted" style="margin:6px 0 0">Tulis nama lengkap <b>tanpa gelar</b>, misalnya: Anggarsari</p>
           <label for="posisiDaftar">Pilih posisi Anda</label>
             <select id="posisiDaftar"><option value="">Memuat posisi...</option></select>
+            <label for="emailDaftar">Email aktif (untuk kabar pengumuman)</label>
+            <input type="text" id="emailDaftar" inputmode="email" autocomplete="email" placeholder="nama@gmail.com">
             <label for="nikDaftar">NIK (16 digit)</label>
             <div class="row">
               <input type="text" id="nikDaftar" inputmode="numeric" maxlength="16" placeholder="Masukkan 16 digit NIK" autocomplete="off">
@@ -398,6 +400,15 @@
               <button class="btn ghost small" id="btnPerbarui" type="button">Perbarui</button>
               <button class="btn ghost small" id="btnKeluarPeserta" type="button">Keluar</button>
             </div>
+          </div>
+
+          <div style="margin-bottom:16px">
+            <label for="emailPeserta">Email untuk kabar pengumuman</label>
+            <div class="row">
+              <input type="text" id="emailPeserta" inputmode="email" autocomplete="email" placeholder="nama@gmail.com">
+              <button class="btn" id="btnSimpanEmail" type="button">Simpan</button>
+            </div>
+            <div class="msg" id="msgEmail"></div>
           </div>
 
           <div class="steps" id="steps"></div>
@@ -702,6 +713,9 @@
         res = await client.rpc('simpan_nilai', { p_pin: body.pin, p_nik: body.nik, p_stasiun: stasiun, p_nilai: nilai });
         break;
       }
+      case 'simpanEmail':       res = await client.rpc('simpan_email', { p_nik: body.nik, p_email: body.email }); break;
+      case 'ambilEmail':        res = await client.rpc('ambil_email', { p_nik: body.nik }); break;
+      case 'kirimNotif':        res = await client.rpc('kirim_notif_pengumuman', { p_pin: body.pin }); break;
       case 'ambilTtd':          res = await client.rpc('ambil_ttd'); break;
       case 'simpanTtd':         res = await client.rpc('simpan_ttd', { p_pin: body.pin, p_kepsek: body.kepsek, p_ketua: body.ketua }); break;
       case 'umumkan':           res = await client.rpc('umumkan', { p_pin: body.pin, p_aktif: body.aktif }); break;
@@ -908,6 +922,9 @@
     if (!id) return setMsg(msg, 'Pilih posisi Anda terlebih dahulu.', 'err');
     if (!isNik(nik)) return setMsg(msg, 'NIK harus 16 digit angka.', 'err');
 
+    const email = $('emailDaftar').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg(msg, 'Isi alamat email yang benar, misalnya nama@gmail.com.', 'err');
+
     const btn = $('btnDaftar');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>';
@@ -919,7 +936,10 @@
         return;
       }
       setMsg(msg, 'Pendaftaran berhasil. Membuka data Anda...', 'ok');
+      const hasilEmail = await api({ action: 'simpanEmail', nik, email });
       await masukDenganNik(nik, false);
+      $('emailDaftar').value = '';
+      if (!hasilEmail.ok) setMsg($('msgEmail'), hasilEmail.pesan, 'err');
     } catch (e) {
       setMsg(msg, e.message || 'Gagal terhubung ke server.', 'err');
     } finally {
@@ -960,6 +980,7 @@
   }
 
   function tampilHomePeserta(nik, d) {
+    if (nikAktif !== nik) muatEmail(nik);
     nikAktif = nik;
     dataPeserta = d;
     $('pesertaAuth').hidden = true;
@@ -978,6 +999,18 @@
     tutupSemuaSub($('role-peserta'));
     setMsg($('msgPeserta'), '');
   }
+
+  async function muatEmail(nik) {
+    $('emailPeserta').value = '';
+    setMsg($('msgEmail'), '');
+    const d = await api({ action: 'ambilEmail', nik });
+    if (d.ok && d.email && !$('emailPeserta').value) $('emailPeserta').value = d.email;
+  }
+
+  $('btnSimpanEmail').addEventListener('click', async () => {
+    const d = await api({ action: 'simpanEmail', nik: nikAktif, email: $('emailPeserta').value.trim() });
+    setMsg($('msgEmail'), d.pesan, d.ok ? 'ok' : 'err');
+  });
 
   function renderSteps(d) {
     const langkah = [
@@ -1487,7 +1520,12 @@
       sudahUmum = aksi;
       btn.textContent = sudahUmum ? 'Tarik pengumuman' : 'Umumkan hasil';
       setMsg($('msgUmum'), d.pesan, 'ok');
-      tampilInfo(d.pesan, 'Berhasil', '✓');
+      let info = d.pesan;
+      if (aksi) {
+        const k = await api({ action: 'kirimNotif', pin: pinAdm });
+        info += k.ok ? ` Email dikirimkan ke antrean untuk ${k.jumlah} peserta.` : ` Email peserta belum terkirim: ${k.pesan}`;
+      }
+      tampilInfo(info, 'Berhasil', '✓');
     } catch (err) {
       setMsg($('msgUmum'), err.message, 'err');
     } finally {
