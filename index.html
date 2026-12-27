@@ -536,7 +536,7 @@
           <div class="menu-grid">
             <button class="menu-btn" data-sub="a-tabel" type="button">
               <b>Kelola Posisi</b>
-              <small>Kosongkan atau hapus posisi peserta</small>
+              <small>Data peserta, email, dan ganti sandi</small>
             </button>
             <button class="menu-btn" id="btnRekapAdmin" type="button">
               <b>Rekap PDF</b>
@@ -726,6 +726,8 @@
       case 'umumkan':           res = await client.rpc('umumkan', { p_pin: body.pin, p_aktif: body.aktif }); break;
       case 'loginAdmin':        res = await client.rpc('login_admin', { p_pin: body.pin }); break;
       case 'adminList':         res = await client.rpc('admin_list_peserta', { p_pin: body.pin }); break;
+      case 'adminSandi':        res = await client.rpc('admin_sandi_baru', { p_pin: body.pin, p_id: body.id }); break;
+      case 'adminGantiSandi':   res = await client.rpc('admin_ganti_sandi', { p_pin: body.pin, p_id: body.id, p_sandi: body.sandi }); break;
       case 'adminKosongkan':    res = await client.rpc('admin_kosongkan_posisi', { p_pin: body.pin, p_id: body.id }); break;
       case 'adminHapus':        res = await client.rpc('admin_hapus_posisi', { p_pin: body.pin, p_id: body.id }); break;
       default: throw new Error('Aksi tidak dikenal.');
@@ -1606,12 +1608,14 @@
     tbody.innerHTML = daftar.map((p, i) => `
       <tr data-id="${esc(p.id)}">
         <td>${i + 1}</td>
-        <td class="wrap"><b>${esc(p.nama)}</b><small>${esc(p.mapel || '')}${p.kelompok ? ' · Kelompok ' + esc(p.kelompok) : ''}</small></td>
+        <td class="wrap"><b>${esc(p.nama)}</b><small>${esc(p.mapel || '')}${p.kelompok ? ' · Kelompok ' + esc(p.kelompok) : ''}</small><small>${esc(p.email || '')}</small></td>
         <td>${p.nik ? '<span class="pill ok">Terisi</span>' : '<span class="pill wait">Kosong</span>'}</td>
         <td>${badgeKeputusan(p.keputusan)}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn ghost small" data-aksi="sandi" type="button" ${p.email ? '' : 'disabled'}>Sandi baru</button>
             <button class="btn ghost small" data-aksi="kosongkan" type="button" ${p.nik ? '' : 'disabled'}>Kosongkan</button>
+            <button class="btn ghost small" data-aksi="sandi" type="button">Ganti sandi</button>
             <button class="btn danger small" data-aksi="hapus" type="button">Hapus</button>
           </div>
         </td>
@@ -1641,6 +1645,32 @@
     const id = btn.closest('tr').dataset.id;
     const p = semuaAdmin.find(x => x.id === id);
     if (!p) return;
+
+    if (btn.dataset.aksi === 'sandi') {
+      if (!(await tanya(`Buat kata sandi baru untuk "${p.nama}"? Kata sandi lama tidak berlaku lagi.`, { judul: 'Konfirmasi' }))) return;
+      btn.disabled = true;
+      try {
+        const d = await api({ action: 'adminSandi', pin: pinAdm, id });
+        if (!d.ok) throw new Error(d.pesan);
+        tampilInfo(`Email: ${d.email} · Kata sandi baru: ${d.sandi}. Juga dikirim ke email peserta.`, 'Sandi baru', '✓');
+      } catch (err) {
+        setMsg($('msgAdmin'), err.message, 'err');
+      }
+      btn.disabled = false;
+      return;
+    }
+
+    if (btn.dataset.aksi === 'sandi') {
+      const sandi = window.prompt(`Kata sandi baru untuk ${p.nama} (minimal 8 karakter, huruf dan angka):`);
+      if (!sandi) return;
+      try {
+        const d = await api({ action: 'adminGantiSandi', pin: pinAdm, id, sandi });
+        setMsg($('msgAdmin'), d.pesan, d.ok ? 'ok' : 'err');
+      } catch (err) {
+        setMsg($('msgAdmin'), err.message, 'err');
+      }
+      return;
+    }
 
     const hapus = btn.dataset.aksi === 'hapus';
     const pesan = hapus
