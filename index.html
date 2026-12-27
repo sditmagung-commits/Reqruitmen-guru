@@ -375,6 +375,40 @@
         box-shadow: 0 6px 16px rgba(7,61,37,.45); transition: transform .2s ease, filter .2s ease; }
   .wm-masuk:hover, .wm-tutup:hover { transform: translateY(-2px); filter: brightness(1.12); }
   .wm-masuk:active, .wm-tutup:active { transform: scale(.96); }
+  /* Tinggi jam disamakan dengan logo */
+  .jam-neon { box-sizing: border-box; height: 96px; padding: 6px 14px; display: flex; flex-direction: column; justify-content: center; }
+  .kotak { min-width: 52px; padding: 2px 4px; }
+  .kotak b { font-size: 22px; line-height: 1.2; }
+  .kotak i { font-size: 7px; line-height: 1.3; }
+  .titik { font-size: 20px; line-height: 1.2; padding-top: 5px; }
+  .garis-detik { height: 2px; margin: 5px 0 3px; }
+  #tglLive { font-size: 10px; line-height: 1.3; white-space: nowrap; }
+  @media (max-width: 560px) {
+    .jam-neon { height: 80px; padding: 3px 10px; }
+    .kotak { min-width: 42px; padding: 1px 3px; }
+    .kotak b { font-size: 17px; }
+    .titik { font-size: 16px; padding-top: 3px; }
+    .garis-detik { margin: 3px 0 2px; }
+  }
+  /* Popup reset kata sandi */
+  .rs { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 16px;
+        background: rgba(0,12,7,.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .rs[hidden] { display: none; }
+  .rs-kartu { position: relative; width: min(100%, 380px); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 24px 22px;
+        border-radius: 24px 8px 24px 8px; color: #e9fff0; background: linear-gradient(160deg, #0a4a2d, #021a10);
+        border: 1px solid rgba(255,214,102,.6); box-shadow: 0 0 14px rgba(242,193,78,.45), 0 20px 50px rgba(0,0,0,.5); }
+  .rs-kartu h3 { margin: 0; font: 700 18px 'Orbitron', ui-monospace, monospace; color: #ffe39a; text-shadow: 0 0 10px rgba(242,184,48,.7); }
+  .rs-kartu p { margin: 6px 0 4px; font-size: 13px; color: #b9f5c8; }
+  .rs-kartu label { display: block; margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ffe39a; }
+  .rs-kartu input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; font: inherit; color: #fff;
+        background: rgba(255,255,255,.07); border: 1px solid rgba(125,255,168,.4); outline: none; }
+  .rs-kartu input:focus { border-color: #ffd666; box-shadow: 0 0 10px rgba(255,214,102,.55); }
+  .rs-kartu input::placeholder { color: rgba(233,255,240,.45); }
+  #rsGalat { min-height: 18px; margin-top: 8px; font-size: 13px; color: #ffb4a8; }
+  .rs-kirim { width: 100%; margin-top: 6px; padding: 13px; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 800;
+        color: #06331f; background: linear-gradient(135deg, #ffe39a, #f2b830); box-shadow: 0 0 14px rgba(242,184,48,.5); }
+  .rs-kirim:active { transform: scale(.97); }
+  .rs-tutup { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: #b9f5c8; font-size: 24px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -416,6 +450,23 @@
   })();
 </script>
 
+
+
+<div class="rs" id="rs" role="dialog" aria-modal="true" aria-labelledby="rsJudul" hidden>
+  <div class="rs-kartu">
+    <button type="button" class="rs-tutup" id="rsTutup" aria-label="Tutup">&times;</button>
+    <h3 id="rsJudul">RESET SANDI</h3>
+    <p>Isi data Anda, lalu kirim ke admin melalui WhatsApp.</p>
+    <form id="rsForm" novalidate>
+      <label for="rsNama">Nama</label>
+      <input id="rsNama" type="text" autocomplete="name" placeholder="Nama lengkap">
+      <label for="rsEmail">Email</label>
+      <input id="rsEmail" type="email" autocomplete="email" placeholder="nama@gmail.com">
+      <div id="rsGalat" role="alert"></div>
+      <button type="submit" class="rs-kirim">KIRIM VIA WHATSAPP</button>
+    </form>
+  </div>
+</div>
 
 <header>
   <div class="wrap brand">
@@ -504,7 +555,7 @@
               <input type="password" id="sandiMasuk" autocomplete="current-password" placeholder="Masukkan kata sandi">
               <button class="btn" id="btnMasuk" type="button">Masuk</button>
             </div>
-            <button type="button" id="btnLupa" style="background:none;border:0;padding:8px 0;color:#0f5a3a;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer">Lupa sandi?</button>
+            <button type="button" id="btnLupa" style="background:none;border:0;padding:8px 0;color:#0f5a3a;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer">Lupa sandi? Hubungi admin via WhatsApp</button>
           <div class="msg" id="msgMasuk"></div>
           </form>
         </div>
@@ -1741,8 +1792,39 @@
   $('btnRefreshAdmin').addEventListener('click', () => muatAdmin());
   $('cariAdmin').addEventListener('input', e => renderAdmin(e.target.value));
 
-  $('btnLupa').addEventListener('click', () =>
-    tampilInfo('Hubungi admin seleksi dan sebutkan nama serta email yang didaftarkan. Admin akan membuatkan kata sandi baru.', 'Lupa sandi', '?'));
+  // Lupa sandi: formulir nama dan email, lalu kirim ke WhatsApp admin
+  (function () {
+    const rs = $('rs'), nama = $('rsNama'), email = $('rsEmail'), galat = $('rsGalat');
+    const tutup = () => { rs.hidden = true; $('btnLupa').focus(); };
+    $('btnLupa').addEventListener('click', () => {
+      email.value = $('emailMasuk').value.trim();
+      galat.textContent = '';
+      rs.hidden = false;
+      nama.focus();
+    });
+    $('rsTutup').addEventListener('click', tutup);
+    rs.addEventListener('click', e => { if (e.target === rs) tutup(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !rs.hidden) tutup(); });
+    $('rsForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const n = nama.value.trim().replace(/\s+/g, ' '), m = email.value.trim();
+      if (n.length < 3) return void (galat.textContent = 'Mohon isi nama lengkap.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return void (galat.textContent = 'Mohon isi email yang benar.');
+      const pesan = [
+        'Assalamu’alaikum warahmatullahi wabarakatuh.',
+        '',
+        'Bapak/Ibu Admin yang saya hormati, saya lupa kata sandi akun Seleksi Calon Guru. Mohon kiranya berkenan membantu meresetnya.',
+        '',
+        'Nama : ' + n,
+        'Email : ' + m,
+        '',
+        'Jazakumullahu khairan katsiran.',
+        'Wassalamu’alaikum warahmatullahi wabarakatuh.'
+      ].join('\n');
+      window.open('https://wa.me/6285922263966?text=' + encodeURIComponent(pesan), '_blank', 'noopener');
+      tutup();
+    });
+  })();
 
   // Kosongkan atau hapus posisi
   $('tbodyAdmin').addEventListener('click', async (e) => {
