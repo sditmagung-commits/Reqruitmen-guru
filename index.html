@@ -528,10 +528,25 @@
               <b>Rekap PDF</b>
               <small>Rekap nilai peserta siap cetak A4</small>
             </button>
+            <button class="menu-btn" data-sub="a-ttd" type="button">
+              <b>Tanda Tangan Rekap</b>
+              <small>Nama kepala sekolah dan ketua panitia</small>
+            </button>
             <button class="menu-btn" data-sub="a-umum" type="button">
               <b>Umumkan Hasil</b>
               <small>Tampilkan hasil kepada peserta</small>
             </button>
+          </div>
+
+          <div class="sub" id="a-ttd" hidden>
+            <button class="back-link" type="button">← Kembali ke menu</button>
+            <h3>Tanda Tangan Rekap</h3>
+            <label for="namaKepsek">Nama Kepala Sekolah</label>
+            <input type="text" id="namaKepsek" maxlength="100" placeholder="Nama lengkap beserta gelar">
+            <label for="namaKetua">Nama Ketua Panitia</label>
+            <input type="text" id="namaKetua" maxlength="100" placeholder="Nama lengkap beserta gelar">
+            <p><button class="btn" id="btnSimpanTtd" type="button">Simpan</button></p>
+            <div class="msg" id="msgTtd"></div>
           </div>
 
           <div class="sub" id="a-umum" hidden>
@@ -687,6 +702,8 @@
         res = await client.rpc('simpan_nilai', { p_pin: body.pin, p_nik: body.nik, p_stasiun: stasiun, p_nilai: nilai });
         break;
       }
+      case 'ambilTtd':          res = await client.rpc('ambil_ttd'); break;
+      case 'simpanTtd':         res = await client.rpc('simpan_ttd', { p_pin: body.pin, p_kepsek: body.kepsek, p_ketua: body.ketua }); break;
       case 'umumkan':           res = await client.rpc('umumkan', { p_pin: body.pin, p_aktif: body.aktif }); break;
       case 'loginAdmin':        res = await client.rpc('login_admin', { p_pin: body.pin }); break;
       case 'adminList':         res = await client.rpc('admin_list_peserta', { p_pin: body.pin }); break;
@@ -799,6 +816,7 @@
     simpanPosisi(roleEl.id.replace('role-', ''), id);
     if (id === 'g-tabel') muatPeserta();
     if (id === 'a-tabel') muatAdmin();
+    if (id === 'a-ttd') muatTtd();
   }
 
   document.querySelectorAll('.role-card').forEach(b => b.addEventListener('click', () => {
@@ -1331,10 +1349,40 @@
     }
   });
 
+  // ============ TANDA TANGAN REKAP ============
+  async function muatTtd() {
+    setMsg($('msgTtd'), '');
+    $('btnSimpanTtd').disabled = true; // cegah nama lama tertimpa kolom kosong
+    try {
+      const d = await api({ action: 'ambilTtd' });
+      if (!d.ok) throw new Error(d.pesan);
+      $('namaKepsek').value = d.kepsek;
+      $('namaKetua').value = d.ketua;
+      $('btnSimpanTtd').disabled = false;
+    } catch (e) {
+      setMsg($('msgTtd'), e.message, 'err');
+    }
+  }
+
+  $('btnSimpanTtd').addEventListener('click', async () => {
+    const btn = $('btnSimpanTtd');
+    btn.disabled = true;
+    try {
+      const d = await api({ action: 'simpanTtd', pin: pinAdm,
+        kepsek: $('namaKepsek').value.trim(), ketua: $('namaKetua').value.trim() });
+      if (!d.ok) throw new Error(d.pesan);
+      setMsg($('msgTtd'), d.pesan, 'ok');
+    } catch (e) {
+      setMsg($('msgTtd'), e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   // ============ REKAP PDF (A4) ============
   async function cetakRekap(pinPakai, denganNik) {
     // Jendela dibuka lebih dulu agar tidak diblokir sebagai pop-up
-    const w = window.open('', '_blank');
+    let w = window.open('', '_blank');
     if (!w) return tampilInfo('Izinkan pop-up untuk halaman ini, lalu coba lagi.', 'Pop-up diblokir', '!', true);
     w.document.write('<p style="font-family:Arial">Menyiapkan rekap...</p>');
     try {
@@ -1343,6 +1391,18 @@
       const list = d.peserta.filter(p => p.nik).sort((a, b) =>
         String(a.kelompok || '').localeCompare(String(b.kelompok || '')) ||
         String(a.nama || '').localeCompare(String(b.nama || '')));
+      const ttd = await api({ action: 'ambilTtd' });
+      if (!ttd.ok) throw new Error(ttd.pesan);
+      const kurang = [!ttd.kepsek && 'nama Kepala Sekolah', !ttd.ketua && 'nama Ketua Panitia'].filter(Boolean);
+      if (kurang.length) {
+        w.close();
+        const lanjut = await tanya(
+          `Admin belum mengisi ${kurang.join(' dan ')}. Isi di menu Admin > Tanda Tangan Rekap, atau tetap cetak dengan tempat nama kosong.`,
+          { judul: 'Nama belum diisi', ya: 'Tetap cetak' });
+        if (!lanjut) return;
+        w = window.open('', '_blank');
+        if (!w) return tampilInfo('Izinkan pop-up untuk halaman ini, lalu coba lagi.', 'Pop-up diblokir', '!', true);
+      }
       const hitung = k => list.filter(p => p.keputusan === k).length;
       const baris = list.map((p, i) => `<tr>
         <td class="c">${i + 1}</td><td>${esc(p.nama)}</td>
@@ -1377,7 +1437,7 @@
           .c { text-align: center; }
           .ttd { display: flex; justify-content: space-between; margin-top: 24px; text-align: center; break-inside: avoid; }
           .ttd div { width: 220px; }
-          .ttd span { display: block; margin-top: 56px; border-top: 1px solid #111; }
+          .ttd span { display: block; margin-top: 56px; border-top: 1px solid #111; padding-top: 3px; font-weight: bold; }
           button { padding: 10px 18px; margin-bottom: 12px; font-size: 14px; }
           * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           @media print { button { display: none; } body { margin: 0; } }
@@ -1391,8 +1451,8 @@
           <th>Wawancara</th><th>Micro Teaching</th><th>Pengetahuan</th><th>Rata-rata</th><th>Keputusan</th></tr></thead>
           <tbody>${baris}</tbody></table>
         <div class="ttd">
-          <div>Mengetahui,<br>Kepala Sekolah<span></span></div>
-          <div>Cirebon, ${tanggal}<br>Ketua Panitia<span></span></div>
+          <div>Mengetahui,<br>Kepala Sekolah<span>${esc(ttd.kepsek)}</span></div>
+          <div>Cirebon, ${tanggal}<br>Ketua Panitia<span>${esc(ttd.ketua)}</span></div>
         </div></body></html>`);
       w.document.close();
     } catch (e) {
