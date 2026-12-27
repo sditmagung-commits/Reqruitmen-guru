@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Seleksi Guru | SDIT Muhammadiyah Harjamukti</title>
-<link rel="icon" type="image/gif" href="logo.gif">
+<link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <style>
   :root {
@@ -44,8 +44,7 @@
   .brand { display: flex; align-items: center; gap: 14px; }
   .logo-img {
     width: 60px; height: 60px; object-fit: contain; flex: 0 0 auto;
-    background: transparent; border-radius: 0; padding: 0; overflow: visible; box-shadow: none;
-    mix-blend-mode: screen; /* latar hitam GIF menjadi transparan di atas header hijau */
+    background: #fff; border-radius: 18px; padding: 6px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.25);
   }
   .badge {
     width: 52px; height: 52px; border-radius: 14px;
@@ -309,8 +308,8 @@
 
 <header>
   <div class="wrap brand">
-    <img class="logo-img" src="logo.gif" alt="Logo SDIT Muhammadiyah Harjamukti"
-         onerror="if(!this.dataset.cadangan){this.dataset.cadangan=1;this.src='logo.png';}else{this.hidden=true;document.getElementById('logoFallback').hidden=false;}">
+    <img class="logo-img" src="logo.png" alt="Logo SDIT Muhammadiyah Harjamukti"
+         onerror="this.hidden=true;document.getElementById('logoFallback').hidden=false">
     <div class="badge" id="logoFallback" hidden>SDIT</div>
     <div>
       <h1>Seleksi Calon Guru</h1>

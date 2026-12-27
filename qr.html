@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QR Seleksi Guru | SDIT Muhammadiyah Harjamukti</title>
-<link rel="icon" type="image/gif" href="logo.gif">
+<link rel="icon" type="image/png" href="logo.png">
 <style>
   :root {
     --g950: #03190f;
@@ -63,7 +63,8 @@
     height: 104px;
     object-fit: contain;
     border-radius: 22px;
-    background: #000;
+    background: #fff;
+    padding: 6px;
     box-shadow: 0 12px 26px rgba(0, 0, 0, .35);
   }
   .school {
@@ -227,8 +228,7 @@
 
 <main class="poster">
   <header class="top">
-    <img class="logo" src="logo.gif" alt="Logo SDIT Muhammadiyah Harjamukti"
-         onerror="this.onerror=null;this.src='logo.png';">
+    <img class="logo" src="logo.png" alt="Logo SDIT Muhammadiyah Harjamukti">
     <div class="school">SDIT Muhammadiyah Harjamukti</div>
     <div class="city">Kota Cirebon</div>
   </header>
@@ -330,8 +330,8 @@
 
       const qrImg = await muatGambar(qrSrc);
       let logoImg = null;
-      try { logoImg = await muatGambar('logo.gif'); }
-      catch (e) { try { logoImg = await muatGambar('logo.png'); } catch (e2) { logoImg = null; } }
+      try { logoImg = await muatGambar('logo.png'); }
+      catch (e) { logoImg = null; }
 
       const W = 1000, H = 1460;
       const c = document.createElement('canvas');
@@ -350,7 +350,7 @@
         const kotak = 240, x0 = (W - kotak) / 2, y0 = 60;
         ctx.save();
         kotakMelengkung(ctx, x0, y0, kotak, kotak, 40);
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.clip();
         const skala = Math.min(kotak / logoImg.width, kotak / logoImg.height);
