@@ -44,7 +44,7 @@
   .brand { display: flex; align-items: center; gap: 14px; }
   .logo-img {
     width: 60px; height: 60px; object-fit: contain; flex: 0 0 auto;
-    background: #fff; border-radius: 18px; padding: 6px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.25);
+    background: transparent; border-radius: 0; padding: 0; overflow: visible; box-shadow: none;
   }
   .badge {
     width: 52px; height: 52px; border-radius: 14px;
@@ -564,6 +564,37 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+  // Menghapus latar putih logo agar hanya logonya yang tampil
+  (function () {
+    const img = document.querySelector('.logo-img');
+    if (!img) return;
+    function bersihkan() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const data = ctx.getImageData(0, 0, c.width, c.height);
+        const d = data.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const min = Math.min(d[i], d[i + 1], d[i + 2]);
+          if (min > 235) {
+            d[i + 3] = 0;                                   // putih murni: transparan
+          } else if (min > 215) {
+            d[i + 3] = Math.round(255 * (235 - min) / 20);  // tepi halus
+          }
+        }
+        ctx.putImageData(data, 0, 0);
+        img.src = c.toDataURL('image/png');
+      } catch (e) {
+        // Jika gagal, logo asli tetap tampil
+      }
+    }
+    if (img.complete && img.naturalWidth) bersihkan();
+    else img.addEventListener('load', bersihkan);
+  })();
+
   // Jam live sesuai zona waktu Indonesia Barat (WIB)
   (function () {
     const el = document.getElementById('jamLive');
