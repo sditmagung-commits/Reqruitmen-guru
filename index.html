@@ -302,6 +302,11 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
+  /* Tombol Status & Hasil (peserta) */
+  .menu-btn[data-sub="p-status"] { background: linear-gradient(145deg, #17704a, #073d25); border-color: #073d25; }
+  .menu-btn[data-sub="p-status"] b, .menu-btn[data-sub="p-status"] small { color: #fff; }
+  .menu-btn[data-sub="p-status"].diumumkan { background: linear-gradient(145deg, #f0d27a, #d4a017); border-color: #d4a017; }
+  .menu-btn[data-sub="p-status"].diumumkan b, .menu-btn[data-sub="p-status"].diumumkan small { color: #052e1c; }
 </style>
 </head>
 <body>
@@ -934,6 +939,11 @@
     renderSteps(d);
     renderStatus(d);
     renderRundown(d.kelompok);
+    const tombolHasil = document.querySelector('.menu-btn[data-sub="p-status"]');
+    tombolHasil.classList.toggle('diumumkan', !!d.diumumkan);
+    tombolHasil.querySelector('small').textContent = d.diumumkan
+      ? 'Hasil sudah keluar, ketuk untuk melihat'
+      : 'Kehadiran dan hasil seleksi';
     // Kembali ke menu utama peserta
     tutupSemuaSub($('role-peserta'));
     setMsg($('msgPeserta'), '');
