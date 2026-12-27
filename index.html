@@ -483,7 +483,7 @@
             <label for="namaDaftar">Nama lengkap</label>
           <input type="text" id="namaDaftar" placeholder="Contoh: Anggarsari" autocomplete="name">
           <p class="muted" style="margin:6px 0 0">Tulis nama lengkap <b>tanpa gelar</b>, misalnya: Anggarsari</p>
-          <label for="posisiDaftar">Pilih posisi Anda</label>
+          <label for="posisiDaftar">Mata pelajaran / posisi yang dilamar</label>
             <select id="posisiDaftar"><option value="">Memuat posisi...</option></select>
             <label for="emailDaftar">Email aktif (untuk masuk dan kabar pengumuman)</label>
             <input type="text" id="emailDaftar" inputmode="email" autocomplete="email" placeholder="nama@gmail.com">
@@ -986,6 +986,16 @@
     b.addEventListener('click', () => setModePeserta(b.dataset.mode));
   });
 
+  // Penulisan nama posisi yang rapi di daftar pilihan
+  function namaPosisi(label) {
+    const resmi = {
+      'WALI KELAS': 'Wali Kelas', 'KEMUHAMMADIYAHAN': 'Kemuhammadiyahan', 'AL ISLAM': 'Al-Islam',
+      'B ARAB': 'Bahasa Arab', 'B SUNDA': 'Bahasa Sunda', 'B INGGRIS': 'Bahasa Inggris',
+      'PJOK': 'PJOK (Olahraga)', 'TIK': 'TIK (Komputer)'
+    };
+    return resmi[String(label).trim().toUpperCase()] || label;
+  }
+
   async function muatPosisi() {
     const sel = $('posisiDaftar');
     sel.innerHTML = '<option value="">Memuat posisi...</option>';
@@ -1003,7 +1013,7 @@
         grup.get(p.label).sisa++;
       });
       sel.innerHTML = '<option value="">— Pilih posisi —</option>' +
-        [...grup].map(([label, g]) => `<option value="${esc(g.id)}">${esc(label)}</option>`).join('');
+        [...grup].map(([label, g]) => `<option value="${esc(g.id)}">${esc(namaPosisi(label))}</option>`).join('');
     } catch (e) {
       sel.innerHTML = '<option value="">Gagal memuat posisi</option>';
       setMsg($('msgDaftar'), e.message || 'Gagal memuat posisi.', 'err');
