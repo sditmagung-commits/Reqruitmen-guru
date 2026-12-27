@@ -186,6 +186,31 @@
   }
   .foot b { color: var(--gold-soft); }
 
+  /* Popup */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(3, 25, 15, .6); backdrop-filter: blur(3px);
+    display: grid; place-items: center; padding: 20px;
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+  }
+  .modal-bg.show { opacity: 1; pointer-events: auto; }
+  .modal {
+    background: #fff; border-radius: 20px; width: 100%; max-width: 360px;
+    padding: 26px 24px 22px; text-align: center; color: var(--ink);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+    transform: translateY(14px) scale(.97); transition: transform .35s ease;
+  }
+  .modal-bg.show .modal { transform: none; }
+  .modal .ikon {
+    width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 12px;
+    display: grid; place-items: center; font-size: 24px; font-weight: 800;
+    background: #f3f9f5; color: var(--g700); border: 1px solid var(--line);
+  }
+  .modal.bahaya .ikon { background: #fde8e6; color: #b42318; border-color: #f5c2bc; }
+  .modal h3 { margin: 0 0 6px; font-size: 18px; color: var(--g800); }
+  .modal p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .modal .btn { margin-top: 20px; min-width: 120px; }
+
   @media print {
     body { background: #fff; padding: 0; display: block; }
     .poster { box-shadow: none; max-width: none; border-radius: 0; animation: none; }
@@ -246,6 +271,32 @@
     correctLevel: QRCode.CorrectLevel.H
   });
 
+  // Popup pemberitahuan yang rapi (pengganti kotak bawaan browser)
+  function tampilInfo(pesan, judul = 'Informasi', ikon = 'i', bahaya = false) {
+    return new Promise(resolve => {
+      const bg = document.createElement('div');
+      bg.className = 'modal-bg';
+      bg.innerHTML = `
+        <div class="modal ${bahaya ? 'bahaya' : ''}" role="dialog" aria-modal="true">
+          <div class="ikon">${ikon}</div>
+          <h3>${judul}</h3>
+          <p>${pesan}</p>
+          <button class="btn" type="button">Oke</button>
+        </div>`;
+      const tutup = () => {
+        bg.classList.remove('show');
+        document.removeEventListener('keydown', tekanEsc);
+        setTimeout(() => { bg.remove(); resolve(); }, 250);
+      };
+      const tekanEsc = (e) => { if (e.key === 'Escape') tutup(); };
+      bg.querySelector('button').addEventListener('click', tutup);
+      bg.addEventListener('click', e => { if (e.target === bg) tutup(); });
+      document.addEventListener('keydown', tekanEsc);
+      document.body.appendChild(bg);
+      requestAnimationFrame(() => bg.classList.add('show'));
+    });
+  }
+
   function muatGambar(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -271,9 +322,11 @@
     btn.disabled = true;
     btn.textContent = 'Menyiapkan...';
     try {
-      const qrEl = document.querySelector('#qr img') || document.querySelector('#qr canvas');
-      if (!qrEl) throw new Error('QR belum siap.');
-      const qrSrc = qrEl.tagName === 'CANVAS' ? qrEl.toDataURL('image/png') : qrEl.src;
+      // Ambil QR langsung dari kanvas yang tampil di layar
+      const canvasQR = document.querySelector('#qr canvas');
+      const imgQR = document.querySelector('#qr img');
+      const qrSrc = canvasQR ? canvasQR.toDataURL('image/png') : (imgQR && imgQR.src);
+      if (!qrSrc) throw new Error('QR belum siap. Muat ulang halaman lalu coba lagi.');
 
       const qrImg = await muatGambar(qrSrc);
       let logoImg = null;
@@ -360,7 +413,7 @@
       a.click();
       a.remove();
     } catch (e) {
-      alert('Gagal menyiapkan poster: ' + e.message);
+      tampilInfo('Poster belum bisa disiapkan: ' + e.message, 'Gagal mengunduh', '!', true);
     } finally {
       btn.disabled = false;
       btn.textContent = 'Unduh QR (PNG)';

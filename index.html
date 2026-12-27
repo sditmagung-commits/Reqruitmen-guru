@@ -251,6 +251,32 @@
   .toolbar .left input { max-width: 340px; }
   .toolbar .right { display: flex; gap: 8px; flex-wrap: wrap; }
 
+  /* ----- Popup ----- */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(3, 25, 15, .55); backdrop-filter: blur(3px);
+    display: grid; place-items: center; padding: 20px;
+    opacity: 0; pointer-events: none; transition: opacity .3s var(--ease);
+  }
+  .modal-bg.show { opacity: 1; pointer-events: auto; }
+  .modal {
+    background: #fff; border-radius: 20px; width: 100%; max-width: 380px;
+    padding: 26px 24px 20px; text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+    transform: translateY(14px) scale(.97); transition: transform .35s var(--ease);
+  }
+  .modal-bg.show .modal { transform: none; }
+  .modal .ikon {
+    width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 12px;
+    display: grid; place-items: center; font-size: 24px; font-weight: 800;
+    background: var(--green-50); color: var(--green-700); border: 1px solid var(--line);
+  }
+  .modal.bahaya .ikon { background: var(--bad-bg); color: var(--bad); border-color: #f5c2bc; }
+  .modal h3 { margin: 0 0 6px; font-size: 18px; color: var(--green-800); }
+  .modal p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .modal .aksi { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  .modal .aksi .btn { min-width: 120px; }
+
   .spinner {
     width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--green-600);
     border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; vertical-align: middle;
@@ -629,6 +655,59 @@
     if (res.error) return { ok: false, pesan: res.error.message };
     return res.data;
   }
+
+  // ============ POPUP ============
+  function bukaPopup({ judul, pesan, ikon = 'i', bahaya = false, tombol = [] }) {
+    return new Promise(resolve => {
+      const bg = document.createElement('div');
+      bg.className = 'modal-bg';
+      bg.innerHTML = `
+        <div class="modal ${bahaya ? 'bahaya' : ''}" role="dialog" aria-modal="true" aria-label="${esc(judul)}">
+          <div class="ikon">${esc(ikon)}</div>
+          <h3>${esc(judul)}</h3>
+          <p>${esc(pesan)}</p>
+          <div class="aksi"></div>
+        </div>`;
+
+      const wadah = bg.querySelector('.aksi');
+      let tombolUtama = null;
+      tombol.forEach(t => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + (t.gaya || '');
+        b.textContent = t.label;
+        b.addEventListener('click', () => tutup(t.nilai));
+        wadah.appendChild(b);
+        tombolUtama = b;
+      });
+
+      function tutup(nilai) {
+        document.removeEventListener('keydown', tekanEsc);
+        bg.classList.remove('show');
+        setTimeout(() => { bg.remove(); resolve(nilai); }, 250);
+      }
+      function tekanEsc(e) { if (e.key === 'Escape') tutup(false); }
+
+      bg.addEventListener('click', e => { if (e.target === bg) tutup(false); });
+      document.addEventListener('keydown', tekanEsc);
+      document.body.appendChild(bg);
+      requestAnimationFrame(() => bg.classList.add('show'));
+      if (tombolUtama) tombolUtama.focus();
+    });
+  }
+
+  const tanya = (pesan, { judul = 'Konfirmasi', bahaya = false, ya = 'Ya, lanjutkan' } = {}) =>
+    bukaPopup({
+      judul, pesan, bahaya,
+      ikon: bahaya ? '!' : '?',
+      tombol: [
+        { label: 'Batal', gaya: 'ghost', nilai: false },
+        { label: ya, gaya: bahaya ? 'danger' : '', nilai: true }
+      ]
+    });
+
+  const tampilInfo = (pesan, judul = 'Informasi', ikon = 'i', bahaya = false) =>
+    bukaPopup({ judul, pesan, ikon, bahaya, tombol: [{ label: 'Oke', gaya: '', nilai: true }] });
 
   // ============ NAVIGASI PERAN ============
   const ROLE_TITLE = { peserta: 'Peserta', penguji: 'Penguji', admin: 'Admin' };
@@ -1169,7 +1248,7 @@
 
     const w = window.open('', '_blank');
     if (!w) {
-      alert('Pop-up diblokir. Izinkan pop-up untuk halaman ini, lalu coba lagi.');
+      tampilInfo('Pop-up diblokir. Izinkan pop-up untuk halaman ini, lalu coba lagi.', 'Pop-up diblokir', '!', true);
       return;
     }
     w.document.open();
@@ -1183,7 +1262,7 @@
       if (!d.ok) throw new Error(d.pesan);
       cetakRundown(d.peserta);
     } catch (e) {
-      alert(e.message);
+      tampilInfo(e.message, 'Gagal', '!', true);
     }
   });
 
@@ -1193,7 +1272,7 @@
     const pesan = aksi
       ? 'Umumkan hasil seleksi kepada peserta? Peserta akan bisa melihat nilai dan keputusannya.'
       : 'Tarik kembali pengumuman? Peserta tidak akan bisa melihat hasilnya.';
-    if (!confirm(pesan)) return;
+    if (!(await tanya(pesan, { judul: 'Konfirmasi' }))) return;
     const btn = $('btnUmumkan');
     btn.disabled = true;
     try {
@@ -1202,6 +1281,7 @@
       sudahUmum = aksi;
       btn.textContent = sudahUmum ? 'Tarik pengumuman' : 'Umumkan hasil';
       setMsg($('msgUmum'), d.pesan, 'ok');
+      tampilInfo(d.pesan, 'Berhasil', '✓');
     } catch (err) {
       setMsg($('msgUmum'), err.message, 'err');
     } finally {
@@ -1319,7 +1399,7 @@
     const pesan = hapus
       ? `Hapus posisi "${p.nama}" secara permanen? Data nilai dan NIK di posisi ini ikut terhapus.`
       : `Kosongkan posisi "${p.nama}"? NIK dan seluruh nilai akan dihapus, dan posisinya bisa didaftar ulang.`;
-    if (!confirm(pesan)) return;
+    if (!(await tanya(pesan, { judul: 'Konfirmasi' }))) return;
 
     btn.disabled = true;
     try {
