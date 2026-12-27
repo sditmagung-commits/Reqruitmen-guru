@@ -409,6 +409,19 @@
         color: #06331f; background: linear-gradient(135deg, #ffe39a, #f2b830); box-shadow: 0 0 14px rgba(242,184,48,.5); }
   .rs-kirim:active { transform: scale(.97); }
   .rs-tutup { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: #b9f5c8; font-size: 24px; cursor: pointer; }
+  /* Tata letak header dan tombol: rapi di HP, layar terbelah, dan desktop */
+  header .brand { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; row-gap: 16px; }
+  header .jam-neon { margin: 0; justify-self: end; }
+  @media (max-width: 700px) {
+    header .brand { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+    header .jam-neon { grid-column: 1 / -1; justify-self: stretch; height: auto; min-height: 80px; padding: 8px 12px; }
+  }
+  @media (max-width: 560px) {
+    header h1 { font-size: 19px; }
+    header p { font-size: 12.5px; }
+    header .logo-img { width: 72px; height: 72px; }
+    .row > .btn { width: 100%; flex: 1 1 100%; }
+  }
 </style>
 </head>
 <body>
