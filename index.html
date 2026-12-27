@@ -66,7 +66,7 @@
   /* ----- Pilihan peran ----- */
   .landing h2 { margin: 0 0 6px; font-size: 20px; color: var(--green-800); text-align: center; }
   .landing .lead { margin: 0 0 22px; color: var(--muted); text-align: center; }
-  .roles { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .roles { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; max-width: 920px; margin: 0 auto; }
   .role-card {
     font: inherit; text-align: left; cursor: pointer;
     border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 22px;
@@ -243,7 +243,10 @@
 
   @media (max-width: 860px) {
     .roles { grid-template-columns: 1fr; }
-    .role-card { min-height: auto; }
+    .role-card { min-height: auto; flex-direction: row; align-items: center; gap: 14px; padding: 16px 18px; }
+    .role-card .ic { flex: 0 0 auto; }
+    .role-card small { display: block; }
+    .landing h2 { font-size: 18px; }
     .steps { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
@@ -864,10 +867,10 @@
           <div class="score"><div class="cap">Rata-rata</div><div class="val">${esc(n.rata ?? '-')}</div></div>
         </div>
         <div class="verdict ${lulus ? 'lulus' : 'tidak'}">
-          <div class="big">${lulus ? 'SELAMAT, ANDA LULUS' : 'BELUM LULUS'}</div>
+          <div class="big">${lulus ? 'SELAMAT, ANDA LULUS' : 'BELUM LULUS KALI INI'}</div>
           <div class="small">${lulus
-            ? 'Terima kasih telah mengikuti seleksi. Panitia akan menghubungi Anda untuk tahap berikutnya.'
-            : 'Terima kasih telah mengikuti seleksi. Hubungi panitia jika ingin informasi lebih lanjut.'}</div>
+            ? 'Alhamdulillah, selamat atas kelulusan Anda. Mari tumbuh bersama SDIT Muhammadiyah Harjamukti: bekerja sama dengan rekan guru, menjadi teladan bagi siswa, dan mendidik dengan profesional serta penuh amanah. Panitia akan menghubungi Anda untuk tahap berikutnya.'
+            : 'Terima kasih telah berproses bersama kami. Hasil ini bukan akhir dari perjalanan mengabdi. Teruslah belajar dan memperbaiki diri, karena kesempatan bagi pendidik yang bersungguh-sungguh akan selalu terbuka. Jika ingin bertanya, silakan hubungi panitia.'}</div>
         </div>`;
     }
     $('ptStatus').innerHTML = html;
