@@ -453,10 +453,6 @@
               <b>Cetak Rundown</b>
               <small>Jadwal per kelompok untuk ditempel di ruangan</small>
             </button>
-            <button class="menu-btn" data-sub="g-umum" type="button">
-              <b>Umumkan Hasil</b>
-              <small>Tampilkan hasil kepada peserta</small>
-            </button>
           </div>
 
           <div class="sub" id="g-tabel" hidden>
@@ -489,13 +485,6 @@
             <p class="muted" style="margin-top:10px">Isi nilai sesuai stasiun Anda. Nilai tersimpan otomatis saat kolom ditinggalkan.</p>
           </div>
 
-          <div class="sub" id="g-umum" hidden>
-            <button class="back-link" type="button">← Kembali ke menu</button>
-            <h3>Umumkan Hasil</h3>
-            <p class="muted">Setelah semua nilai lengkap, umumkan hasil agar peserta bisa melihat nilai dan keputusannya. Tekan lagi untuk menarik pengumuman.</p>
-            <button class="btn gold" id="btnUmumkan" type="button">Umumkan hasil</button>
-            <div class="msg" id="msgUmum"></div>
-          </div>
         </div>
       </div>
 
@@ -526,6 +515,18 @@
               <b>Kelola Posisi</b>
               <small>Kosongkan atau hapus posisi peserta</small>
             </button>
+            <button class="menu-btn" data-sub="a-umum" type="button">
+              <b>Umumkan Hasil</b>
+              <small>Tampilkan hasil kepada peserta</small>
+            </button>
+          </div>
+
+          <div class="sub" id="a-umum" hidden>
+            <button class="back-link" type="button">← Kembali ke menu</button>
+            <h3>Umumkan Hasil</h3>
+            <p class="muted">Setelah semua nilai lengkap, umumkan hasil agar peserta bisa melihat nilai dan keputusannya. Tekan lagi untuk menarik pengumuman.</p>
+            <button class="btn gold" id="btnUmumkan" type="button">Umumkan hasil</button>
+            <div class="msg" id="msgUmum"></div>
           </div>
 
           <div class="sub" id="a-tabel" hidden>
@@ -1318,7 +1319,7 @@
     const btn = $('btnUmumkan');
     btn.disabled = true;
     try {
-      const d = await api({ action: 'umumkan', pin, aktif: aksi });
+      const d = await api({ action: 'umumkan', pin: pinAdm, aktif: aksi });
       if (!d.ok) throw new Error(d.pesan);
       sudahUmum = aksi;
       btn.textContent = sudahUmum ? 'Tarik pengumuman' : 'Umumkan hasil';
