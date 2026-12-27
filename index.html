@@ -454,6 +454,10 @@
               <b>Absensi &amp; Nilai</b>
               <small>Tandai kehadiran dan isi nilai peserta</small>
             </button>
+            <button class="menu-btn" id="btnRekapPenguji" type="button">
+              <b>Rekap PDF</b>
+              <small>Rekap nilai peserta siap cetak A4</small>
+            </button>
             <button class="menu-btn" id="btnMenuCetak" type="button">
               <b>Cetak Rundown</b>
               <small>Jadwal per kelompok untuk ditempel di ruangan</small>
@@ -519,6 +523,10 @@
             <button class="menu-btn" data-sub="a-tabel" type="button">
               <b>Kelola Posisi</b>
               <small>Kosongkan atau hapus posisi peserta</small>
+            </button>
+            <button class="menu-btn" id="btnRekapAdmin" type="button">
+              <b>Rekap PDF</b>
+              <small>Rekap nilai peserta siap cetak A4</small>
             </button>
             <button class="menu-btn" data-sub="a-umum" type="button">
               <b>Umumkan Hasil</b>
@@ -1322,6 +1330,78 @@
       tampilInfo(e.message, 'Gagal', '!', true);
     }
   });
+
+  // ============ REKAP PDF (A4) ============
+  async function cetakRekap(pinPakai, denganNik) {
+    // Jendela dibuka lebih dulu agar tidak diblokir sebagai pop-up
+    const w = window.open('', '_blank');
+    if (!w) return tampilInfo('Izinkan pop-up untuk halaman ini, lalu coba lagi.', 'Pop-up diblokir', '!', true);
+    w.document.write('<p style="font-family:Arial">Menyiapkan rekap...</p>');
+    try {
+      const d = await api({ action: 'listPeserta', pin: pinPakai });
+      if (!d.ok) throw new Error(d.pesan);
+      const list = d.peserta.filter(p => p.nik).sort((a, b) =>
+        String(a.kelompok || '').localeCompare(String(b.kelompok || '')) ||
+        String(a.nama || '').localeCompare(String(b.nama || '')));
+      const hitung = k => list.filter(p => p.keputusan === k).length;
+      const baris = list.map((p, i) => `<tr>
+        <td class="c">${i + 1}</td><td>${esc(p.nama)}</td>
+        ${denganNik ? `<td>${esc(p.nik)}</td>` : ''}
+        <td>${esc(p.mapel || '-')}</td><td class="c">${esc(p.kelompok || '-')}</td>
+        <td class="c">${p.hadir ? 'Hadir' : '-'}</td>
+        <td class="c">${esc(p.wawancara ?? '-')}</td><td class="c">${esc(p.micro ?? '-')}</td>
+        <td class="c">${esc(p.pengetahuan ?? '-')}</td><td class="c">${esc(p.rata ?? '-')}</td>
+        <td class="c">${esc(p.keputusan || 'Belum dinilai')}</td></tr>`).join('')
+        || `<tr><td class="c" colspan="${denganNik ? 11 : 10}">Belum ada peserta terdaftar.</td></tr>`;
+      const tanggal = new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
+      const logo = new URL('logo.png', location.href).href;
+
+      w.document.open();
+      w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Rekap Seleksi Guru</title>
+        <style>
+          @page { size: A4 landscape; margin: 12mm; }
+          body { font-family: Arial, sans-serif; color: #111; margin: 16px; font-size: 11px; }
+          .kop { display: flex; align-items: center; gap: 14px; border-bottom: 3px double #073d25; padding-bottom: 10px; }
+          .kop img { width: 64px; height: 64px; object-fit: contain; }
+          .kop div { flex: 1; text-align: center; margin-right: 78px; }
+          .kop b { display: block; font-size: 17px; color: #073d25; }
+          h1 { font-size: 14px; text-align: center; margin: 12px 0 4px; }
+          .info { text-align: center; margin-bottom: 10px; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #777; padding: 5px 6px; }
+          th { background: #e9f1ec; }
+          thead { display: table-header-group; }
+          tr { break-inside: avoid; }
+          .c { text-align: center; }
+          .ttd { display: flex; justify-content: space-between; margin-top: 24px; text-align: center; break-inside: avoid; }
+          .ttd div { width: 220px; }
+          .ttd span { display: block; margin-top: 56px; border-top: 1px solid #111; }
+          button { padding: 10px 18px; margin-bottom: 12px; font-size: 14px; }
+          * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          @media print { button { display: none; } body { margin: 0; } }
+        </style></head><body>
+        <button onclick="window.print()">Cetak / Simpan PDF</button>
+        <div class="kop"><img src="${logo}" alt="">
+          <div><b>SDIT MUHAMMADIYAH HARJAMUKTI</b>Kota Cirebon</div></div>
+        <h1>REKAPITULASI SELEKSI CALON GURU</h1>
+        <div class="info">Pelaksanaan: 5 Januari 2027 · Peserta: ${list.length} · Lulus: ${hitung('LULUS')} · Tidak lulus: ${hitung('TIDAK LULUS')}</div>
+        <table><thead><tr><th>No</th><th>Nama</th>${denganNik ? '<th>NIK</th>' : ''}<th>Posisi</th><th>Kel.</th><th>Hadir</th>
+          <th>Wawancara</th><th>Micro Teaching</th><th>Pengetahuan</th><th>Rata-rata</th><th>Keputusan</th></tr></thead>
+          <tbody>${baris}</tbody></table>
+        <div class="ttd">
+          <div>Mengetahui,<br>Kepala Sekolah<span></span></div>
+          <div>Cirebon, ${tanggal}<br>Ketua Panitia<span></span></div>
+        </div></body></html>`);
+      w.document.close();
+    } catch (e) {
+      w.close();
+      tampilInfo(e.message, 'Gagal', '!', true);
+    }
+  }
+  $('btnRekapPenguji').addEventListener('click', () => cetakRekap(pin, false));
+  $('btnRekapAdmin').addEventListener('click', () => cetakRekap(pinAdm, true));
 
   // Umumkan / tarik pengumuman
   $('btnUmumkan').addEventListener('click', async () => {
